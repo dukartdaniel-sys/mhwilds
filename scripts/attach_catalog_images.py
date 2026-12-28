@@ -139,9 +139,49 @@ def attach_armor(source):
         counts[locale]={"matched":matched,"total":len(rows)}
     return counts
 
+
+def extract_card_grid(path, section):
+    """Kiranico item/monster list cards use one icon anchor and one name
+    anchor per record; they are not rendered as table rows."""
+    root = flight_root(path)
+    out = {}
+    pattern = re.compile(r"/data/" + re.escape(section) + r"/([a-z0-9-]+)(?:$|[?#])")
+    for node in (n for n in walk(root) if n.get("type") == "a"):
+        props = node.get("props", {})
+        hrefs = props.get("hrefs") if isinstance(props.get("hrefs"), dict) else {}
+        href = str(hrefs.get("de") or hrefs.get("en") or props.get("href") or "")
+        match = pattern.search(href)
+        if not match:
+            continue
+        slug = match.group(1)
+        record = out.setdefault(slug, {"nameLocales": {}, "imageUrl": ""})
+        for child in walk(node):
+            if child.get("type") == "image" and not record["imageUrl"]:
+                record["imageUrl"] = url(child.get("props", {}).get("src"))
+            if child.get("type") == "tx":
+                value = child.get("props", {}).get("children")
+                if isinstance(value, dict):
+                    for locale, name in value.items():
+                        if isinstance(name, (str, int, float)) and str(name).strip():
+                            record["nameLocales"][str(locale)] = str(name).strip()
+        fallback = textof(node).strip()
+        if fallback and not record["nameLocales"].get("en"):
+            record["nameLocales"]["en"] = fallback
+    out = {k: v for k, v in out.items() if v.get("imageUrl")}
+    if len(out) < 10:
+        raise RuntimeError(f"Only {len(out)} image cards parsed for {section}; refusing guessed image mapping")
+    return out
+
+
+def extract_monsters(path):
+    try:
+        return extract(path, "monsters")
+    except RuntimeError:
+        return extract_card_grid(path, "monsters")
+
 def main():
-    items=extract("/tmp/kiranico-items.html","items")
-    monsters=extract("/tmp/kiranico-monsters.html","monsters")
+    items=extract_card_grid("/tmp/kiranico-items.html","items")
+    monsters=extract_monsters("/tmp/kiranico-monsters.html")
     armor=extract("/tmp/kiranico-armor-series.html","armor-series")
     report={
       "source":"Kiranico Monster Hunter Wilds catalog pages",
