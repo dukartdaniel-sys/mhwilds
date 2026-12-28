@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Attach Kiranico Wilds catalog thumbnails using the actual list-page HTML."""
+"""Attach Kiranico item/armor thumbnails and licensed Wilds monster portraits."""
 import json
 import re
 import unicodedata
 from collections import defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlencode
+from urllib.request import Request, urlopen
 
-ORIGIN = "https://mhwilds.kiranico.net"
+ORIGIN = "https://mhwilds.kiranico.com"
 KINDS = {"head": 0, "chest": 1, "arms": 2, "waist": 3, "legs": 4}
 
 
@@ -43,7 +44,6 @@ class CatalogParser(HTMLParser):
         self.anchor = None
         self.row_slug = None
         self.row_images = []
-        self.pending_text = []
 
     def record(self, slug):
         return self.records.setdefault(slug, {"nameLocales": {}, "imageUrl": "", "images": []})
@@ -201,19 +201,127 @@ def attach_armor(source):
     return counts
 
 
+def normalise_wiki_title(value):
+    value = str(value or "").lower()
+    value = re.sub(r"^file:mhwilds-", "", value)
+    value = re.sub(r"\s+icon\.(webp|png|jpg|jpeg|gif)$", "", value)
+    return re.sub(r"[^a-z0-9]", "", value)
+
+
+def wiki_api(params):
+    endpoint = "https://monsterhunterwiki.org/api.php?" + urlencode(params)
+    request = Request(
+        endpoint,
+        headers={"User-Agent": "WildsHunterHub/1.0 (fan database image attribution)"},
+    )
+    with urlopen(request, timeout=30) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def fetch_wiki_monster_icons():
+    members = []
+    continuation = None
+    while True:
+        params = {
+            "action": "query",
+            "list": "categorymembers",
+            "cmtitle": "Category:MHWilds_Monster_Icons",
+            "format": "json",
+            "cmlimit": "500",
+            "cmnamespace": "6",
+        }
+        if continuation:
+            params["cmcontinue"] = continuation
+        payload = wiki_api(params)
+        members.extend(payload.get("query", {}).get("categorymembers", []))
+        continuation = payload.get("continue", {}).get("cmcontinue")
+        if not continuation:
+            break
+
+    by_name = {}
+    titles = []
+    for member in members:
+        title = member.get("title", "")
+        key = normalise_wiki_title(title)
+        if key:
+            by_name[key] = title
+            titles.append(title)
+
+    infos = {}
+    for offset in range(0, len(titles), 50):
+        batch = titles[offset:offset + 50]
+        payload = wiki_api({
+            "action": "query",
+            "prop": "imageinfo",
+            "iiprop": "url",
+            "titles": "|".join(batch),
+            "format": "json",
+        })
+        for page in payload.get("query", {}).get("pages", {}).values():
+            imageinfo = page.get("imageinfo") or []
+            if imageinfo and page.get("title"):
+                infos[page["title"]] = imageinfo[0].get("url", "")
+
+    matched = {}
+    english_rows = json.loads(Path("data/en/monsters.json").read_text(encoding="utf-8"))
+    for monster in english_rows:
+        key = normalise_wiki_title(monster.get("name", ""))
+        title = by_name.get(key)
+        image = infos.get(title, "") if title else ""
+        if image:
+            matched[str(monster.get("id"))] = {
+                "imageUrl": image,
+                "sourcePage": "https://monsterhunterwiki.org/wiki/" + title.replace(" ", "_"),
+                "license": "CC-BY-SA-4.0",
+            }
+
+    if len(matched) < 20:
+        raise RuntimeError(f"Only {len(matched)} monster icons matched from Monster Hunter Wiki")
+    by_locale = {}
+    for locale in ("en", "de"):
+        path = Path(f"data/{locale}/monsters.json")
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        count = 0
+        for monster in rows:
+            asset = matched.get(str(monster.get("id")))
+            if asset:
+                monster["imageUrl"] = asset["imageUrl"]
+                monster["imageSourceUrl"] = asset["sourcePage"]
+                monster["imageLicense"] = asset["license"]
+                count += 1
+            else:
+                monster.pop("imageUrl", None)
+                monster.pop("imageSourceUrl", None)
+                monster.pop("imageLicense", None)
+        path.write_text(
+            json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+        by_locale[locale] = {"matched": count, "total": len(rows)}
+    return {
+        "source": "Monster Hunter Wiki",
+        "category": "MHWilds_Monster_Icons",
+        "license": "CC-BY-SA-4.0",
+        "matched": len(matched),
+        "locales": by_locale,
+    }
+
+
 def main():
     items = merge_locales("items")
-    monsters = merge_locales("monsters")
     armor = merge_locales("armor-series")
     report = {
         "source": "Kiranico Monster Hunter Wilds catalog list pages",
         "items": attach_simple("items", items),
-        "monsters": attach_simple("monsters", monsters),
         "armor": attach_armor(armor),
+        "monsters": fetch_wiki_monster_icons(),
         "catalogRecords": {
             "items": len(items),
-            "monsters": len(monsters),
             "armorSeries": len(armor),
+        },
+        "attribution": {
+            "monsterImages": "Monster Hunter Wiki, CC BY-SA 4.0",
+            "itemAndArmorImages": "Kiranico; see source website terms",
         },
     }
     Path("data/catalog-images-metadata.json").write_text(
