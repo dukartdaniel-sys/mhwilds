@@ -12,7 +12,7 @@ const types=["great-sword","long-sword","sword-shield","dual-blades","hammer","h
 const S={lang:"de",weaponsEn:[],route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
 const weaponSlug=w=>{const en=S.weaponsEn.find(x=>String(x.id)===String(w.id));const n=(en&&en.name)||w.name||"";return String(n).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")};
-const weaponImage=w=>{const slug=weaponSlug(w);return slug?"https://cdn.kiranico.net/file/kiranico/mhrise-web/images/weapons/"+slug+".webp":""};
+const weaponImage=w=>{const slug=weaponSlug(w);return slug?"https://cdn.kiranico.net/file/kiranico/weapons/"+slug+".webp":""};
 const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';
 const weaponArt=(kind,w)=>'<div class="item-art art-weapon">'+(w?'<img class="weapon-thumb" src="'+E(weaponImage(w))+'" alt="'+E(name(w))+'" loading="lazy" onerror="this.remove()">':'')+'<svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
 const itemName=c=>name(O(c).item||c);
