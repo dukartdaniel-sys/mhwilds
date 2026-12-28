@@ -9,7 +9,7 @@ const L={ "great-sword":"Großschwert","long-sword":"Langschwert","sword-shield"
 const label=v=>S.lang==="en"?String(v||"Unknown").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()):(L[String(v||"")]||String(v||"Nicht hinterlegt").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
 const files={gathering:"gathering-spots.json",weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",armorSets:"armor-sets.json",skills:"skills.json",decorations:"decorations.json",items:"items.json",locations:"locations.json",missions:"missions.json",charms:"charms.json",motionValues:"motion-values.json",ailments:"ailments.json",partNames:"part-names.json",metadata:"metadata.json"};
 const types=["great-sword","long-sword","sword-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
-const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
+const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},loadErrors:[],ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
 const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';
 const weaponArt=(kind,w)=>'<div class="item-art art-weapon">'+(w&&w.imageUrl?'<img class="weapon-thumb" src="'+E(w.imageUrl)+'" alt="'+E(name(w))+'" loading="lazy" decoding="async" onerror="this.remove()">':'')+'<svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
@@ -21,9 +21,10 @@ const kindIcon=k=>({ore:"⛏",scale:"◈",hide:"▰",bone:"⌁",gem:"◆",potion
 const searchFilter=(arr)=>A(arr).filter(x=>!S.search||JSON.stringify(x).toLowerCase().includes(S.search.toLowerCase()));
 function title(k,t,d,n){return '<div class="section-head"><div><div class="eyebrow">'+E(k)+'</div><h1>'+E(t)+'</h1><p>'+E(d)+'</p></div><div class="count-box"><b>'+F(n)+'</b><small>Einträge</small></div></div>'}
 async function load(){
- const rows=await Promise.all(Object.entries(files).map(async([k,f])=>{try{const url=k==="gathering"?"./data/gathering-spots.json":"./data/"+S.lang+"/"+f;const r=await fetch(url+"?v="+S.lang,{cache:"no-cache"});if(!r.ok)throw 0;return[k,await r.json()]}catch(_){return[k,k==="metadata"?{}:[]]}}));
- S.data=Object.fromEntries(rows);S.ready=true;buildItemIndex();
- const m=O(S.data.metadata);$("#dataStatus").textContent=D("weapons").length?"Datenbank online":"Datenquelle nicht erreichbar";
+ const failures=[];
+ const rows=await Promise.all(Object.entries(files).map(async([k,f])=>{try{const url=k==="gathering"?"./data/gathering-spots.json":"./data/"+S.lang+"/"+f;const r=await fetch(url+"?v="+S.lang,{cache:"no-cache"});if(!r.ok)throw new Error("HTTP "+r.status);return[k,await r.json()]}catch(_){failures.push(k);return[k,k==="metadata"?{}:[]]}}));
+ S.data=Object.fromEntries(rows);S.loadErrors=failures;S.ready=true;buildItemIndex();
+ const m=O(S.data.metadata),pill=$(".data-pill");$("#dataStatus").textContent=D("weapons").length?(S.loadErrors.length?"Teilweise geladen":"Datenbank online"):"Datenquelle nicht erreichbar";$("#dataStatus").title=S.loadErrors.length?"Nicht geladen: "+S.loadErrors.join(", "):"Alle Datenbereiche geladen";if(pill){pill.classList.toggle("partial",S.loadErrors.length>0&&D("weapons").length>0);pill.classList.toggle("offline",!D("weapons").length)}
  $("#lastUpdated").textContent=m.generatedAt?"Aktualisiert "+new Date(m.generatedAt).toLocaleString(S.lang==="de"?"de-DE":"en-GB"):"Datenstand unbekannt";
  render();
 }
