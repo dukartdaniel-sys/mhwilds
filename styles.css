@@ -8,3 +8,8 @@
 .item-art.art-weapon{background:radial-gradient(circle at 50% 45%,#8c4a3e35,transparent 68%),#222125}.weapon-thumb{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;z-index:2;filter:drop-shadow(0 5px 8px #0008)}.item-art.art-weapon svg{width:72%;height:72%;opacity:.28}
 
 .data-pill.partial i{background:#e5b35d;box-shadow:0 0 10px #e5b35d}.data-pill.offline i{background:#e65c54;box-shadow:0 0 10px #e65c54}
+
+.catalog-thumb{width:100%;height:100%;object-fit:contain;display:block;padding:8px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.24))}
+.catalog-symbol-thumb{width:100%;height:100%;object-fit:contain;display:block}
+.item-art:has(.catalog-thumb){overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(211,106,92,.13),transparent 72%)}
+.simple-symbol:has(.catalog-symbol-thumb){padding:4px;overflow:hidden}

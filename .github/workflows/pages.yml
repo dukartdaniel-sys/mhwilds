@@ -111,6 +111,23 @@ jobs:
           curl -fsSL --retry 2 --max-time 30 "$sample_url" -o /dev/null
           echo "Sample weapon image is reachable: $sample_url"
 
+      - name: Match original catalog images from Kiranico
+        shell: bash
+        run: |
+          set -euo pipefail
+          for section in items monsters armor-series decorations charms skills; do
+            curl -fsSL --retry 3 --retry-delay 2 \
+              -A "Mozilla/5.0 (compatible; WildsHunterHub/1.0)" \
+              "https://mhwilds.kiranico.com/de/data/$section" \
+              -o "/tmp/kiranico-$section.html"
+          done
+          python3 scripts/attach_catalog_images.py
+          echo "Catalog image mapping summary:"
+          cat data/catalog-images-metadata.json
+          sample_url="$(jq -r '[.[] | select(.imageUrl != null)][0].imageUrl' data/de/items.json)"
+          test -n "$sample_url"
+          curl -fsSL --retry 2 --max-time 30 "$sample_url" -o /dev/null
+
       - name: Assemble Pages website
         run: |
           mkdir -p _site
