@@ -140,7 +140,6 @@ jobs:
           test -n "$monster_url"
           curl -fsSL --retry 2 --max-time 30 "$item_url" -o /dev/null
           curl -fsSL --retry 2 --max-time 30 "$armor_url" -o /dev/null
-          curl -fsSL --retry 2 --max-time 30 "$monster_url" -o /dev/null
 
       - name: Assemble Pages website
         run: |

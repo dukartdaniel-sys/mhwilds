@@ -6,8 +6,7 @@ import unicodedata
 from collections import defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse, urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlparse, quote
 
 ORIGIN = "https://mhwilds.kiranico.com"
 KINDS = {"head": 0, "chest": 1, "arms": 2, "waist": 3, "legs": 4}
@@ -201,82 +200,74 @@ def attach_armor(source):
     return counts
 
 
+WIKI_ICON_FILES = [
+    "MHWA-Ajarakan Icon.webp", "MHWA-Alpha Doshaguma Icon.webp",
+    "MHWA-Arkveld Icon.webp", "MHWA-Balahara Icon.webp",
+    "MHWA-Baunos Icon.webp", "MHWA-Blango Icon.webp",
+    "MHWA-Blangonga Icon.webp", "MHWA-Bulaqchi Icon.webp",
+    "MHWA-Ceratonoth Female Icon.png", "MHWA-Ceratonoth Icon.webp",
+    "MHWA-Chatacabra Icon.webp", "MHWA-Comaqchi Icon.webp",
+    "MHWA-Conga Icon.webp", "MHWA-Congalala Icon.webp",
+    "MHWA-Dalthydon Icon.webp", "MHWA-Doshaguma Icon.webp",
+    "MHWA-Gajios Icon.webp", "MHWA-Gelidron Icon.webp",
+    "MHWA-Gogmazios Icon.webp", "MHWA-Gore Magala Icon.webp",
+    "MHWA-Gravios Icon.webp", "MHWA-Guardian Arkveld Icon.webp",
+    "MHWA-Guardian Doshaguma Icon.webp", "MHWA-Guardian Ebony Odogaron Icon.webp",
+    "MHWA-Guardian Fulgur Anjanath Icon.webp", "MHWA-Guardian Rathalos Icon.webp",
+    "MHWA-Guardian Seikret Icon.webp", "MHWA-Gypceros Icon.webp",
+    "MHWA-Harpios Icon.webp", "MHWA-Hirabami Icon.webp",
+    "MHWA-Jin Dahaad Icon.webp", "MHWA-Kranodath Icon.webp",
+    "MHWA-Lagiacrus Icon.webp", "MHWA-Lala Barina Icon.webp",
+    "MHWA-Mizutsune Icon.webp", "MHWA-Nerscylla Hatchling Icon.webp",
+    "MHWA-Nerscylla Icon.webp", "MHWA-Nu Udra Icon.webp",
+    "MHWA-Omega Micros Icon.webp", "MHWA-Omega Planetes Icon.webp",
+    "MHWA-Piragill Icon.webp", "MHWA-Porkeplume Icon.webp",
+    "MHWA-Quematrice Icon.webp", "MHWA-Question Mark Icon.png",
+    "MHWA-Rafma Icon.webp", "MHWA-Rathalos Icon.webp",
+    "MHWA-Rathian Icon.webp", "MHWA-Rey Dau Icon.webp",
+    "MHWA-Rompopolo Icon.webp", "MHWA-Seregios Icon.webp",
+    "MHWA-Talioth Icon.webp", "MHWA-Uth Duna Icon.webp",
+    "MHWA-Vespoid Icon.webp", "MHWA-Xu Wu Icon.webp",
+    "MHWA-Yian Kut-Ku Icon.webp", "MHWA-Zoh Shia Icon.webp",
+]
+
+
 def normalise_wiki_title(value):
-    value = str(value or "").lower()
-    value = re.sub(r"^file:mhwilds-", "", value)
+    value = str(value or "").lower().replace("_", " ")
+    value = re.sub(r"^file:", "", value)
+    value = re.sub(r"^mhwa-", "", value)
     value = re.sub(r"\s+icon\.(webp|png|jpg|jpeg|gif)$", "", value)
     return re.sub(r"[^a-z0-9]", "", value)
 
 
-def wiki_api(params):
-    endpoint = "https://monsterhunterwiki.org/api.php?" + urlencode(params)
-    request = Request(
-        endpoint,
-        headers={"User-Agent": "WildsHunterHub/1.0 (fan database image attribution)"},
-    )
-    with urlopen(request, timeout=30) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
 def fetch_wiki_monster_icons():
-    members = []
-    continuation = None
-    while True:
-        params = {
-            "action": "query",
-            "list": "categorymembers",
-            "cmtitle": "Category:MHWilds_Monster_Icons",
-            "format": "json",
-            "cmlimit": "500",
-            "cmnamespace": "6",
-        }
-        if continuation:
-            params["cmcontinue"] = continuation
-        payload = wiki_api(params)
-        members.extend(payload.get("query", {}).get("categorymembers", []))
-        continuation = payload.get("continue", {}).get("cmcontinue")
-        if not continuation:
-            break
-
     by_name = {}
-    titles = []
-    for member in members:
-        title = member.get("title", "")
-        key = normalise_wiki_title(title)
+    for filename in WIKI_ICON_FILES:
+        key = normalise_wiki_title(filename)
         if key:
-            by_name[key] = title
-            titles.append(title)
+            by_name[key] = filename
 
-    infos = {}
-    for offset in range(0, len(titles), 50):
-        batch = titles[offset:offset + 50]
-        payload = wiki_api({
-            "action": "query",
-            "prop": "imageinfo",
-            "iiprop": "url",
-            "titles": "|".join(batch),
-            "format": "json",
-        })
-        for page in payload.get("query", {}).get("pages", {}).values():
-            imageinfo = page.get("imageinfo") or []
-            if imageinfo and page.get("title"):
-                infos[page["title"]] = imageinfo[0].get("url", "")
-
+    aliases = {
+        "ceratonothmale": "ceratonoth",
+        "dalthydonlivestock": "dalthydon",
+    }
     matched = {}
     english_rows = json.loads(Path("data/en/monsters.json").read_text(encoding="utf-8"))
     for monster in english_rows:
         key = normalise_wiki_title(monster.get("name", ""))
-        title = by_name.get(key)
-        image = infos.get(title, "") if title else ""
-        if image:
-            matched[str(monster.get("id"))] = {
-                "imageUrl": image,
-                "sourcePage": "https://monsterhunterwiki.org/wiki/" + title.replace(" ", "_"),
-                "license": "CC-BY-SA-4.0",
-            }
+        key = aliases.get(key, key)
+        filename = by_name.get(key)
+        if not filename:
+            continue
+        encoded = quote(filename)
+        matched[str(monster.get("id"))] = {
+            "imageUrl": "https://monsterhunterwiki.org/wiki/Special:Redirect/file/" + encoded,
+            "sourcePage": "https://monsterhunterwiki.org/wiki/File:" + quote(filename.replace(" ", "_")),
+            "license": "CC-BY-SA-4.0",
+        }
 
     if len(matched) < 20:
-        raise RuntimeError(f"Only {len(matched)} monster icons matched from Monster Hunter Wiki")
+        raise RuntimeError(f"Only {len(matched)} monster icons matched from the published Wiki file list")
     by_locale = {}
     for locale in ("en", "de"):
         path = Path(f"data/{locale}/monsters.json")
