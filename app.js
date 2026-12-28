@@ -11,7 +11,7 @@ const files={weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",
 const types=["great-sword","long-sword","sword-and-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
 const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
-const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';
+const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';\nconst weaponArt=kind=>'<div class="item-art art-weapon"><svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
 const itemName=c=>name(O(c).item||c);
 const costs=list=>A(list).map(c=>'<div class="cost-row"><span class="cost-name">'+E(itemName(c))+'</span><b>× '+F(c.quantity)+'</b></div>').join("")||'<p class="muted">Keine Materialkosten hinterlegt.</p>';
 const statGrid=list=>'<div class="detail-stats">'+list.map(x=>'<div><small>'+E(x[0])+'</small><b>'+E(x[1])+'</b></div>').join("")+'</div>';
@@ -37,7 +37,7 @@ function home(){
 }
 function weaponCard(w){
  const d=O(w.damage),el=O(w.element),st=O(w.status),craft=O(w.crafting);
- return '<article class="data-card" data-open="weapon" data-id="'+E(w.id)+'">'+art("weapon",label(w.kind).slice(0,2).toUpperCase())+'<div class="card-main"><div class="card-top">'+badge(label(w.kind),"type")+' '+badge("R"+(w.rarity||"?"),"rarity")+'</div><h3>'+E(name(w))+'</h3><div class="stat-line"><span>Angriff <b>'+F(d.display||d.raw)+'</b></span><span>Affinität <b>'+P(w.affinity)+'</b></span></div><div class="card-meta"><span>Element: '+E(el.kind?label(el.kind)+" "+F(el.damage):"–")+'</span><span>Status: '+E(st.kind?label(st.kind)+" "+F(st.damage):"–")+'</span></div><div class="card-bottom"><span>Slots '+(A(w.slots).join(" · ")||"–")+'</span><span>'+(A(craft.craftingMaterials).length||A(craft.upgradeMaterials).length?"Kosten hinterlegt":"Kosten fehlen")+' ↗</span></div></div></article>';
+ return '<article class="data-card" data-open="weapon" data-id="'+E(w.id)+'">'+weaponArt(w.kind)+'<div class="card-main"><div class="card-top">'+badge(label(w.kind),"type")+' '+badge("R"+(w.rarity||"?"),"rarity")+'</div><h3>'+E(name(w))+'</h3><div class="stat-line"><span>Angriff <b>'+F(d.display||d.raw)+'</b></span><span>Affinität <b>'+P(w.affinity)+'</b></span></div><div class="card-meta"><span>Element: '+E(el.kind?label(el.kind)+" "+F(el.damage):"–")+'</span><span>Status: '+E(st.kind?label(st.kind)+" "+F(st.damage):"–")+'</span></div><div class="card-bottom"><span>Slots '+(A(w.slots).join(" · ")||"–")+'</span><span>'+(A(craft.craftingMaterials).length||A(craft.upgradeMaterials).length?"Kosten hinterlegt":"Kosten fehlen")+' ↗</span></div></div></article>';
 }
 function weapons(){
  let list=searchFilter(D("weapons")).filter(w=>!S.filter||S.filter==="all"||w.kind===S.filter);
@@ -132,7 +132,7 @@ function detail(kind,id){
  let x=null,h="";
  if(kind==="weapon"){
  x=byId(D("weapons"),id);if(!x)return;const d=O(x.damage),c=O(x.crafting),el=O(x.element),st=O(x.status);
- h='<div class="detail-hero">'+art("weapon",label(x.kind).slice(0,2).toUpperCase())+'<div><div class="eyebrow">WAFFE · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Angriff (Rohwert)",F(d.raw)],["Angriff (Anzeige)",F(d.display)],["Affinität",P(x.affinity)],["Verteidigungsbonus",F(x.defenseBonus)],["Element",el.kind?label(el.kind)+" "+F(el.damage):"–"],["Status",st.kind?label(st.kind)+" "+F(st.damage):"–"]])+
+ h='<div class="detail-hero">'+weaponArt(x.kind)+'<div><div class="eyebrow">WAFFE · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Angriff (Rohwert)",F(d.raw)],["Angriff (Anzeige)",F(d.display)],["Affinität",P(x.affinity)],["Verteidigungsbonus",F(x.defenseBonus)],["Element",el.kind?label(el.kind)+" "+F(el.damage):"–"],["Status",st.kind?label(st.kind)+" "+F(st.damage):"–"]])+
  (x.sharpness?'<h3>Schärfe</h3>'+sharpness(x.sharpness):"")+(A(x.skills).length?'<h3>Waffen-Skills</h3>'+skillChips(x.skills):"")+
  '<h3>Waffenbaum</h3><div class="tree-row">'+(O(c.previous).name?"Vorher: "+E(c.previous.name):"Startwaffe")+' → '+(A(c.branches).map(name).map(E).join(" · ")||"Keine weiteren Abzweigungen")+'</div>'+
  '<h3>Herstellung & Upgrade</h3><div class="two-col"><div><b>Schmieden · '+Z(c.craftingZennyCost)+'</b>'+costs(c.craftingMaterials)+'</div><div><b>Upgrade · '+Z(c.upgradeZennyCost)+'</b>'+costs(c.upgradeMaterials)+'</div></div>'+rawExtras(x,["name","description","id","gameId","kind","rarity","damage","affinity","defenseBonus","elderseal","slots","skills","sharpness","handicraft","crafting","element","status"]);
