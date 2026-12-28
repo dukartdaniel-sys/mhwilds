@@ -36,9 +36,35 @@ function home(){
  '<section class="content-block"><div class="block-heading"><div><div class="eyebrow">DEIN JÄGER-WERKZEUG</div><h2>Direkt zum Ziel</h2></div></div><div class="quick-grid">'+quick.map(q=>'<button class="quick-card" data-go="'+q[2]+'"><span class="quick-icon">'+q[3]+'</span><b>'+q[0]+'</b><small>'+q[1]+'</small><i>↗</i></button>').join("")+'</div></section>'+
  '<section class="notice-row"><span>ⓘ</span><div><b>Transparente Datenlage</b><p>Materialkosten, Werte und Drop-Raten erscheinen nur, wenn sie in der Datenquelle enthalten sind. Fehlende Werte werden nicht geschätzt.</p></div></section>';
 }
+function weaponFeatureTags(w){
+ const tags=[];
+ A(w.specials).forEach(s=>{const val=s[s.kind];const d=O(s.damage);tags.push(label(val||s.kind)+" "+F(d.display||d.raw)+(s.hidden?" · versteckt":""))});
+ if(A(w.coatings).length)tags.push("Beschichtungen: "+A(w.coatings).map(label).join(", "));
+ if(w.phial)tags.push("Phiole: "+label(typeof w.phial==="string"?w.phial:O(w.phial).kind));
+ if(w.shell)tags.push("Schussart: "+label(w.shell)+" · Stufe "+F(w.shellLevel));
+ if(A(w.ammo).length)tags.push(A(w.ammo).length+" Munitionsarten");
+ if(O(w.melody).songs)tags.push("Melodien: "+A(w.melody.songs).length);
+ if(w.specialAmmo)tags.push("Spezialmunition: "+label(w.specialAmmo));
+ if(w.kinsectLevel!=null)tags.push("Kinsekten-Stufe +"+F(w.kinsectLevel));
+ return tags;
+}
+function weaponFeatureDetails(w){
+ let html="",specials=A(w.specials);
+ if(specials.length)html+='<h3>Element & Status</h3><div class="detail-chips">'+specials.map(s=>{const d=O(s.damage);return '<span>'+E(label(s[s.kind]||s.kind))+' · '+F(d.display||d.raw)+(s.hidden?' · verborgen':'')+'</span>'}).join("")+'</div>';
+ if(A(w.coatings).length)html+='<h3>Bogen-Beschichtungen</h3><div class="detail-chips">'+A(w.coatings).map(v=>'<span>'+E(label(v))+'</span>').join("")+'</div>';
+ if(w.phial)html+='<h3>Phial</h3><div class="detail-chips"><span>'+E(label(typeof w.phial==="string"?w.phial:O(w.phial).kind))+(O(w.phial).damage?' · '+F(O(O(w.phial).damage).display||O(O(w.phial).damage).raw):'')+'</span></div>';
+ if(w.shell)html+='<h3>Gewehrlanzen-Schuss</h3><div class="detail-chips"><span>'+E(label(w.shell))+' · Stufe '+F(w.shellLevel)+'</span></div>';
+ if(A(w.ammo).length)html+='<h3>Munition</h3><div class="table-wrap"><table><thead><tr><th>Typ</th><th>Stufe</th><th>Magazin</th><th>Schnellfeuer</th></tr></thead><tbody>'+A(w.ammo).map(a=>'<tr><td>'+E(label(a.kind))+'</td><td>'+F(a.level)+'</td><td>'+F(a.capacity)+'</td><td>'+(a.rapid?'Ja':'–')+'</td></tr>').join("")+'</tbody></table></div>';
+ if(w.specialAmmo)html+='<h3>Spezialmunition</h3><div class="detail-chips"><span>'+E(label(w.specialAmmo))+'</span></div>';
+ const melody=O(w.melody);
+ if(A(melody.songs).length)html+='<h3>Jagdhorn-Melodien</h3><div class="note-row">'+A(melody.notes).map(n=>'<span class="note note-'+E(n)+'">'+E(label(n))+'</span>').join("")+'</div><div class="simple-list">'+A(melody.songs).map(s=>'<div class="simple-row compact"><div class="simple-main"><b>'+E(name(s))+'</b><small>Notenfolge: '+A(s.sequence).map(label).map(E).join(" → ")+'</small></div></div>').join("")+'</div>';
+ if(w.echoBubble||w.echoWave)html+='<h3>Echo-Effekte</h3><div class="detail-chips">'+(w.echoBubble?'<span>Echo-Blase: '+E(name(w.echoBubble))+'</span>':"")+(w.echoWave?'<span>Echo-Welle: '+E(name(w.echoWave))+'</span>':"")+'</div>';
+ if(w.kinsectLevel!=null)html+='<h3>Kinsekten-Level</h3><div class="detail-chips"><span>Kinsekten-Level +'+F(w.kinsectLevel)+'</span></div>';
+ return html;
+}
 function weaponCard(w){
- const d=O(w.damage),el=O(w.element),st=O(w.status),craft=O(w.crafting);
- return '<article class="data-card" data-open="weapon" data-id="'+E(w.id)+'">'+weaponArt(w.kind)+'<div class="card-main"><div class="card-top">'+badge(label(w.kind),"type")+' '+badge("R"+(w.rarity||"?"),"rarity")+'</div><h3>'+E(name(w))+'</h3><div class="stat-line"><span>Angriff <b>'+F(d.display||d.raw)+'</b></span><span>Affinität <b>'+P(w.affinity)+'</b></span></div><div class="card-meta"><span>Element: '+E(el.kind?label(el.kind)+" "+F(el.damage):"–")+'</span><span>Status: '+E(st.kind?label(st.kind)+" "+F(st.damage):"–")+'</span></div><div class="card-bottom"><span>Slots '+(A(w.slots).join(" · ")||"–")+'</span><span>'+(A(craft.craftingMaterials).length||A(craft.upgradeMaterials).length?"Kosten hinterlegt":"Kosten fehlen")+' ↗</span></div></div></article>';
+ const d=O(w.damage),craft=O(w.crafting),tags=weaponFeatureTags(w);
+ return '<article class="data-card" data-open="weapon" data-id="'+E(w.id)+'">'+weaponArt(w.kind)+'<div class="card-main"><div class="card-top">'+badge(label(w.kind),"type")+' '+badge("R"+(w.rarity||"?"),"rarity")+'</div><h3>'+E(name(w))+'</h3><div class="stat-line"><span>Angriff <b>'+F(d.display||d.raw)+'</b></span><span>Affinität <b>'+P(w.affinity)+'</b></span></div><div class="card-meta">'+(tags.slice(0,2).map(t=>'<span>'+E(t)+'</span>').join("")||'<span>Keine Zusatzeigenschaften hinterlegt</span>')+'</div><div class="card-bottom"><span>Slots '+(A(w.slots).join(" · ")||"–")+'</span><span>'+(A(craft.craftingMaterials).length||A(craft.upgradeMaterials).length?"Kosten hinterlegt":"Kosten fehlen")+' ↗</span></div></div></article>';
 }
 function weapons(){
  let list=searchFilter(D("weapons")).filter(w=>!S.filter||S.filter==="all"||w.kind===S.filter);
@@ -132,11 +158,11 @@ function render(){
 function detail(kind,id){
  let x=null,h="";
  if(kind==="weapon"){
- x=byId(D("weapons"),id);if(!x)return;const d=O(x.damage),c=O(x.crafting),el=O(x.element),st=O(x.status);
- h='<div class="detail-hero">'+weaponArt(x.kind)+'<div><div class="eyebrow">WAFFE · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Angriff (Rohwert)",F(d.raw)],["Angriff (Anzeige)",F(d.display)],["Affinität",P(x.affinity)],["Verteidigungsbonus",F(x.defenseBonus)],["Element",el.kind?label(el.kind)+" "+F(el.damage):"–"],["Status",st.kind?label(st.kind)+" "+F(st.damage):"–"]])+
+ x=byId(D("weapons"),id);if(!x)return;const d=O(x.damage),c=O(x.crafting),specials=A(x.specials);
+ h='<div class="detail-hero">'+weaponArt(x.kind)+'<div><div class="eyebrow">WAFFE · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Angriff (Rohwert)",F(d.raw)],["Angriff (Anzeige)",F(d.display)],["Affinität",P(x.affinity)],["Verteidigungsbonus",F(x.defenseBonus)],["Elderseal",x.elderseal?label(x.elderseal):"–"],["Slots",A(x.slots).join(" · ")||"–"]])+weaponFeatureDetails(x)+
  (x.sharpness?'<h3>Schärfe</h3>'+sharpness(x.sharpness):"")+(A(x.skills).length?'<h3>Waffen-Skills</h3>'+skillChips(x.skills):"")+
  '<h3>Waffenbaum</h3><div class="tree-row">'+(O(c.previous).name?"Vorher: "+E(c.previous.name):"Startwaffe")+' → '+(A(c.branches).map(name).map(E).join(" · ")||"Keine weiteren Abzweigungen")+'</div>'+
- '<h3>Herstellung & Upgrade</h3><div class="two-col"><div><b>Schmieden · '+Z(c.craftingZennyCost)+'</b>'+costs(c.craftingMaterials)+'</div><div><b>Upgrade · '+Z(c.upgradeZennyCost)+'</b>'+costs(c.upgradeMaterials)+'</div></div>'+rawExtras(x,["name","description","id","gameId","kind","rarity","damage","affinity","defenseBonus","elderseal","slots","skills","sharpness","handicraft","crafting","element","status"]);
+ '<h3>Herstellung & Upgrade</h3><div class="two-col"><div><b>Schmieden · '+Z(c.craftingZennyCost)+'</b>'+costs(c.craftingMaterials)+'</div><div><b>Upgrade · '+Z(c.upgradeZennyCost)+'</b>'+costs(c.upgradeMaterials)+'</div></div>'+rawExtras(x,["name","description","id","gameId","kind","rarity","damage","affinity","defenseBonus","elderseal","slots","skills","sharpness","handicraft","crafting","element","status","specials","coatings","phial","shell","shellLevel","ammo","melody","echoBubble","echoWave","specialAmmo","kinsectLevel"]);
  }else if(kind==="armor"){
  x=byId(D("armor"),id);if(!x)return;const d=O(x.defense),r=O(x.resistances),c=O(x.crafting);
  h='<div class="detail-hero">'+art("armor",label(x.kind).slice(0,2).toUpperCase())+'<div><div class="eyebrow">RÜSTUNG · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge(label(x.rank),"rank")+' '+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Verteidigung",F(d.base)],["Max. Verteidigung",F(d.max)],["Dekoslots",A(x.slots).join(" · ")||"–"],["Rüstungsset",name(x.armorSet)]])+'<h3>Elementwiderstände</h3><div class="resistance-grid">'+["fire","water","ice","thunder","dragon"].map(k=>'<div><small>'+label(k)+'</small><b class="'+(N(r[k])>0?"positive":N(r[k])<0?"negative":"")+'">'+(N(r[k])>0?"+":"")+F(r[k])+'</b></div>').join("")+'</div><h3>Skills</h3>'+skillChips(x.skills)+'<h3>Herstellung · '+Z(c.zennyCost)+'</h3>'+costs(c.materials);
