@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          api_version="$(curl -fsSL --retry 3 https://wilds.mhdb.io/version)"
+          api_version="$(curl -fsSL --connect-timeout 10 --max-time 20 --retry 1 --retry-delay 2 https://wilds.mhdb.io/version)"
           echo "$api_version" | jq -e '.version' >/dev/null
           api_timestamp="$(echo "$api_version" | jq -r '.version')"
           limit=1000
@@ -89,7 +89,7 @@ jobs:
             fetch_list "$locale" "motion-values" "motion-values.json"
             fetch_list "$locale" "ailments" "ailments.json"
 
-            curl -fsSL --retry 3 \
+            curl -fsSL --connect-timeout 10 --max-time 60 --retry 1 --retry-delay 2 \
               "https://raw.githubusercontent.com/LartTyler/mhdb-wilds-data/main/output/merged/PartNames.json" \
               -o "data/$locale/part-names.json"
             jq -e 'type == "array"' "data/$locale/part-names.json" >/dev/null
@@ -120,7 +120,7 @@ jobs:
             for locale in de en; do
               prefix=""
               if [ "$locale" = "de" ]; then prefix="/de"; fi
-              curl -fsSL --retry 3 --retry-delay 2 \
+              curl -fsSL --connect-timeout 10 --max-time 60 --retry 1 --retry-delay 2 \
                 -A "Mozilla/5.0 (compatible; WildsHunterHub/1.0)" \
                 "https://mhwilds.kiranico.com${prefix}/data/$section" \
                 -o "/tmp/kiranico-$section-$locale.html"
