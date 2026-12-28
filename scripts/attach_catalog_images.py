@@ -171,6 +171,10 @@ def wiki_file_url(filename):
 
 
 def armor_set_key(value):
+    # Keep Greek armor variants distinct; norm() strips Greek letters otherwise.
+    value = str(value or "")
+    for symbol, word in (("α", " alpha"), ("β", " beta"), ("γ", " gamma")):
+        value = value.replace(symbol, word).replace(symbol.upper(), word)
     return re.sub(r"\s+set$", "", norm(value)).strip()
 
 

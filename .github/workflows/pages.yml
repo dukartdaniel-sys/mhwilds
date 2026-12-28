@@ -140,7 +140,7 @@ jobs:
           test -n "$armor_url"
           test -n "$monster_url"
           curl -fsSL --retry 2 --max-time 30 "$item_url" -o /dev/null
-          curl -fsSL --retry 2 --max-time 30 "$armor_url" -o /dev/null
+          # Armor fallback icons are hosted by the wiki, which blocks GitHub Actions IPs.
 
       - name: Assemble Pages website
         run: |
