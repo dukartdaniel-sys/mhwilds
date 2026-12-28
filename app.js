@@ -9,7 +9,7 @@ const L={ "great-sword":"Großschwert","long-sword":"Langschwert","sword-shield"
 const label=v=>S.lang==="en"?String(v||"Unknown").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()):(L[String(v||"")]||String(v||"Nicht hinterlegt").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
 const files={gathering:"gathering-spots.json",weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",armorSets:"armor-sets.json",skills:"skills.json",decorations:"decorations.json",items:"items.json",locations:"locations.json",missions:"missions.json",charms:"charms.json",motionValues:"motion-values.json",ailments:"ailments.json",partNames:"part-names.json",metadata:"metadata.json"};
 const types=["great-sword","long-sword","sword-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
-const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},loadErrors:[],ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
+const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},loadErrors:[],ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[],progressTab:"weapons",progressWeaponType:"great-sword",progressArmorRank:"all",progress:{weapons:{},armor:{}}};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
 const art=(cls,txt,img)=>'<div class="item-art art-'+E(cls||"default")+'">'+(img?'<img class="catalog-thumb" src="'+E(img)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'<span>'+E(txt||"◈")+'</span>')+'</div>';
 const weaponArt=(kind,w)=>'<div class="item-art art-weapon">'+(w&&w.imageUrl?'<img class="weapon-thumb" src="'+E(w.imageUrl)+'" alt="'+E(name(w))+'" loading="lazy" decoding="async" onerror="this.remove()">':'')+'<svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
@@ -182,9 +182,112 @@ function build(){
  '<div class="planner-grid"><section class="planner-panel"><div class="panel-head"><div><div class="eyebrow">01 · AUSRÜSTUNG</div><h2>Dein Loadout</h2></div><span class="panel-mark">WH / 01</span></div><div class="build-fields">'+fields+'</div><div class="panel-subhead"><b>Dekorationen</b><small>Nur passende Slots werden angeboten</small></div><div class="deco-list">'+(decoRows.join("")||'<p class="muted">Wähle zuerst Ausrüstung mit Dekorationsslots.</p>')+'</div><div class="build-actions"><button class="primary-btn" id="saveBuild">Build speichern</button><button class="ghost-btn" id="copyBuild">Link teilen ↗</button><button class="ghost-btn" id="resetBuild">Zurücksetzen</button></div></section><aside class="planner-panel skill-panel"><div class="panel-head"><div><div class="eyebrow">02 · SKILL-SUMME</div><h2>Aktive Skills</h2></div><span class="panel-mark">Σ</span></div><div class="skill-total-list">'+Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="skill-total"><span>'+E(n)+'</span><b>Lv. '+F(v)+'</b></div>').join("")+(Object.keys(totals).length?"":'<p class="muted">Wähle Ausrüstung oder Dekorationen, um Skills zu sehen.</p>')+'</div>'+(activeBonuses.length?'<div class="bonus-list"><b>Aktive Set- & Gruppenboni</b>'+activeBonuses.map(b=>'<div class="bonus-active"><span>'+E(b.type+" · "+b.name+" · ab "+b.required+" Teilen")+'</span><strong>Lv. '+F(b.level)+'</strong></div>').join("")+'</div>':"")+'<div class="build-summary"><b>Ausgewähltes Set</b><p>'+E(name(weapon))+'</p><small>'+slots.map(k=>E(name(byId(D("armor"),S.build[k])))).join(" · ")+'</small></div></aside></div>'+
  '<section class="content-block"><div class="block-heading"><div><div class="eyebrow">DEINE BUILDS</div><h2>Gespeicherte Loadouts</h2></div><span class="muted small">Nur in diesem Browser</span></div><div class="saved-builds">'+(S.saved.map((b,i)=>'<div class="saved-build"><div><b>'+E(b.name)+'</b><small>'+E(b.summary)+'</small></div><button data-load-build="'+i+'">Laden</button><button data-delete-build="'+i+'">×</button></div>').join("")||'<p class="muted">Noch keine Builds gespeichert.</p>')+'</div></section>';
 }
+
+function progressStatus(category,id){
+ const values=O(O(S.progress)[category]);
+ return values[String(id)]||"none";
+}
+function progressButton(category,id){
+ const state=progressStatus(category,id),de=S.lang==="de";
+ const text=state==="crafted"?(de?"Hergestellt":"Crafted"):state==="unlocked"?(de?"Freigeschaltet":"Unlocked"):(de?"Markieren":"Mark");
+ return '<button class="progress-mark progress-'+state+'" type="button" data-progress-mark="'+E(category)+'" data-progress-id="'+E(id)+'"><span class="progress-mark-dot"></span>'+text+'</button>';
+}
+function changeProgress(category,id){
+ if(!S.progress[category])S.progress[category]={};
+ const key=String(id),current=progressStatus(category,key);
+ if(current==="none")S.progress[category][key]="unlocked";
+ else if(current==="unlocked")S.progress[category][key]="crafted";
+ else delete S.progress[category][key];
+ try{localStorage.setItem("whh-progression-v1",JSON.stringify(S.progress))}catch(_){}
+ render();
+}
+function loadProgress(){
+ try{
+  const saved=JSON.parse(localStorage.getItem("whh-progression-v1")||"{}");
+  S.progress={weapons:O(saved.weapons),armor:O(saved.armor)};
+ }catch(_){S.progress={weapons:{},armor:{}}}
+}
+function progressCounters(category,ids){
+ const marked=ids.filter(id=>progressStatus(category,id)!=="none").length;
+ const crafted=ids.filter(id=>progressStatus(category,id)==="crafted").length;
+ return {marked,crafted,total:ids.length};
+}
+function progressWeaponTree(){
+ const de=S.lang==="de",type=S.progressWeaponType||"great-sword";
+ const all=D("weapons").filter(w=>w.kind===type);
+ const byWeapon=new Map(all.map(w=>[String(w.id),w]));
+ function depth(w,seen){
+  const c=O(w.crafting),prev=O(c.previous),id=String(w.id);
+  if(!prev.id||seen.has(id))return 0;
+  const parent=byWeapon.get(String(prev.id));
+  if(!parent)return 0;
+  const next=new Set(seen);next.add(id);
+  return 1+depth(parent,next);
+ }
+ const entries=all.filter(w=>!S.search||JSON.stringify([name(w),w.description,O(w.crafting).previous,O(w.crafting).branches]).toLowerCase().includes(S.search.toLowerCase()));
+ const columns=new Map();
+ entries.forEach(w=>{
+  const c=O(w.crafting),rawCol=c.column==null?null:N(c.column),col=rawCol===null?depth(w,new Set()):Math.max(0,rawCol);
+  const rawRow=c.row==null?null:N(c.row),bucket=columns.get(col)||[];
+  bucket.push({weapon:w,row:rawRow===null?bucket.length:rawRow});
+  columns.set(col,bucket);
+ });
+ const colKeys=Array.from(columns.keys()).sort((a,b)=>a-b);
+ const ids=all.map(w=>w.id),counts=progressCounters("weapons",ids);
+ const typeSelect='<label class="progress-select"><span>'+(de?"Waffengattung":"Weapon type")+'</span><select id="progressWeaponType">'+types.map(k=>'<option value="'+E(k)+'" '+(k===type?"selected":"")+'>'+E(label(k))+'</option>').join("")+'</select></label>';
+ const colHtml=colKeys.map(col=>{
+  const nodes=columns.get(col).sort((a,b)=>a.row-b.row||name(a.weapon).localeCompare(name(b.weapon)));
+  return '<section class="weapon-path-column"><div class="weapon-path-column-head"><span>'+(de?"Baum-Spalte ":"Tree column ")+(col+1)+'</span><b>'+nodes.length+'</b></div>'+nodes.map(({weapon:w})=>{
+   const c=O(w.crafting),prev=O(c.previous),children=all.filter(x=>String(O(O(x.crafting).previous).id)===String(w.id));
+   const state=progressStatus("weapons",w.id),craftText=c.craftable?(de?"Direkt schmiedbar":"Direct forge"):prev.name?(de?"Upgrade":"Upgrade"):(de?"Basiswaffe":"Base weapon");
+   const next=children.length?children.map(name).map(E).join(" · "):A(c.branches).map(name).map(E).join(" · ");
+   const imageNote=w.imageIsTypeIcon?(de?"Wilds-Waffentyp-Icon":"Wilds weapon-type icon"):"";
+   return '<article class="weapon-path-node status-'+state+'"><div class="weapon-node-top">'+weaponArt(w.kind,w)+'<div class="weapon-node-title"><small>RARITY '+F(w.rarity)+'</small><b>'+E(name(w))+'</b><span>'+E(craftText)+'</span></div></div>'+(prev.name?'<div class="weapon-node-relation"><small>'+(de?"Vorher":"From")+'</small><span>← '+E(prev.name)+'</span></div>':'<div class="weapon-node-relation"><small>'+(de?"Startpunkt":"Start node")+'</small><span>◆ '+(de?"Direkt verfügbar":"Directly forgeable")+'</span></div>')+(next?'<div class="weapon-node-relation"><small>'+(de?"Weiter zu":"Leads to")+'</small><span>→ '+next+'</span></div>':'<div class="weapon-node-relation"><small>'+(de?"Pfad":"Path")+'</small><span>'+(de?"Endstufe":"Final form")+'</span></div>')+'<div class="weapon-node-foot"><span>'+F(A(c.craftingMaterials).length+A(c.upgradeMaterials).length)+' '+(de?"Materialarten":"material types")+'</span><span>'+imageNote+'</span></div><div class="weapon-node-actions">'+progressButton("weapons",w.id)+'<button class="path-detail-btn" data-open="weapon" data-id="'+E(w.id)+'" type="button">'+(de?"Details":"Details")+' ↗</button></div></article>';
+  }).join("")+'</section>';
+ }).join("");
+ return '<div class="progress-toolbar">'+typeSelect+'<div class="progress-stat-strip"><span><b>'+F(counts.marked)+'</b> / '+F(counts.total)+' '+(de?"markiert":"marked")+'</span><span><b>'+F(counts.crafted)+'</b> '+(de?"hergestellt":"crafted")+'</span></div></div><p class="progress-explain">'+(de?"Der Baum folgt den echten Vorwaffen- und Folgewaffen-Verknüpfungen aus den Spieldaten. Rarität zeigt die Ausrüstungsstufe; die Markierungen speicherst du selbst auf diesem Gerät.":"The tree follows the actual previous/next weapon links from game data. Rarity shows equipment tier; progress marks are saved locally on this device.")+'</p>'+(entries.length?'<div class="weapon-path-scroll"><div class="weapon-path-grid">'+colHtml+'</div></div>':'<div class="empty-state">'+(de?"Keine Waffen in dieser Gattung gefunden.":"No weapons found for this type.")+'</div>');
+}
+function progressArmorPath(){
+ const de=S.lang==="de",rankFilter=S.progressArmorRank||"all",allPieces=D("armor");
+ let sets=D("armorSets").map(set=>{
+  const pieces=allPieces.filter(p=>String(O(p.armorSet).id)===String(set.id)).sort((a,b)=>slots.indexOf(a.kind)-slots.indexOf(b.kind));
+  const rank=pieces.some(p=>p.rank==="high")?"high":(pieces[0]&&pieces[0].rank)||"unknown";
+  const rarity=pieces.reduce((v,p)=>Math.max(v,N(p.rarity)||0),0);
+  return {set,pieces,rank,rarity};
+ }).filter(x=>x.pieces.length&&(rankFilter==="all"||x.rank===rankFilter));
+ if(S.search)sets=sets.filter(x=>(name(x.set)+" "+x.pieces.map(name).join(" ")).toLowerCase().includes(S.search.toLowerCase()));
+ sets.sort((a,b)=>(a.rank==="low"?0:1)-(b.rank==="low"?0:1)||a.rarity-b.rarity||name(a.set).localeCompare(name(b.set)));
+ const ids=allPieces.map(p=>p.id),counts=progressCounters("armor",ids);
+ const rankSelect='<label class="progress-select"><span>'+(de?"Rang":"Rank")+'</span><select id="progressArmorRank"><option value="all" '+(rankFilter==="all"?"selected":"")+'>'+(de?"Alle Ränge":"All ranks")+'</option><option value="low" '+(rankFilter==="low"?"selected":"")+'>'+(de?"Niedriger Rang":"Low rank")+'</option><option value="high" '+(rankFilter==="high"?"selected":"")+'>'+(de?"Hoher Rang":"High rank")+'</option></select></label>';
+ const rankOrder=["low","high"],rankHtml=rankOrder.filter(rank=>rankFilter==="all"||rank===rankFilter).map(rank=>{
+  const rankSets=sets.filter(x=>x.rank===rank);
+  const rarities=Array.from(new Set(rankSets.map(x=>x.rarity))).sort((a,b)=>a-b);
+  if(!rankSets.length)return "";
+  return '<section class="armor-rank-stage"><div class="armor-rank-head"><div><div class="eyebrow">'+(rank==="low"?(de?"ERSTER ABSCHNITT":"FIRST STAGE"):(de?"ZWEITER ABSCHNITT":"SECOND STAGE"))+'</div><h2>'+E(label(rank))+'</h2><p>'+(rank==="low"?(de?"Grundausrüstung und frühe Schmiede-Stufen":"Early equipment and forge tiers"):(de?"Hochrangige Ausrüstung mit stärkeren Materialien":"High-rank equipment and higher-tier materials"))+'</p></div><b>'+rankSets.length+' '+(de?"Sets":"sets")+'</b></div>'+rarities.map(rarity=>{
+   const raritySets=rankSets.filter(x=>x.rarity===rarity);
+   return '<section class="armor-rarity-stage"><div class="rarity-stage-head"><span>RARITY '+F(rarity)+'</span><small>'+raritySets.length+' '+(de?"Sets":"sets")+'</small></div><div class="armor-path-grid">'+raritySets.map(x=>{
+    const set=x.set,pieces=x.pieces,marked=pieces.filter(p=>progressStatus("armor",p.id)!=="none").length,crafted=pieces.filter(p=>progressStatus("armor",p.id)==="crafted").length,image=set.imageUrl||(pieces[0]&&pieces[0].imageUrl)||"",costsCount=pieces.reduce((v,p)=>v+A(O(p.crafting).materials).length,0);
+    return '<article class="armor-path-set"><div class="armor-path-set-head">'+art("armor","SET",image)+'<div><div class="card-top">'+badge(label(x.rank),"rank")+' '+badge("R"+x.rarity,"rarity")+'</div><h3>'+E(name(set))+'</h3><small>'+marked+'/'+pieces.length+' '+(de?"markiert":"marked")+' · '+crafted+' '+(de?"hergestellt":"crafted")+'</small></div></div><div class="armor-set-progress"><span style="width:'+(pieces.length?marked/pieces.length*100:0)+'%"></span></div><div class="armor-path-pieces">'+pieces.map(p=>{
+     const state=progressStatus("armor",p.id),costs=A(O(p.crafting).materials),materialText=costs.slice(0,2).map(m=>name(O(m.item||m))+" ×"+F(m.quantity)).join(" · ");
+     return '<div class="armor-path-piece status-'+state+'"><button class="armor-piece-open" type="button" data-open="armor" data-id="'+E(p.id)+'">'+art("armor",label(p.kind).slice(0,2).toUpperCase(),p.imageUrl)+'<span><b>'+E(label(p.kind))+'</b><small>'+E(name(p))+'</small><em>'+E(materialText||(de?"Materialkosten in Details":"Materials in details"))+'</em></span></button>'+progressButton("armor",p.id)+'</div>';
+    }).join("")+'</div><div class="armor-path-set-foot"><span>'+costsCount+' '+(de?"Materialposten über 5 Teile":"material entries across pieces")+'</span><button class="path-detail-btn" type="button" data-open="armor" data-id="'+E(pieces[0].id)+'">'+(de?"Set ansehen":"View set")+' ↗</button></div></article>';
+   }).join("")+'</div></section>';
+  }).join("")+'</section>';
+ }).join("");
+ return '<div class="progress-toolbar">'+rankSelect+'<div class="progress-stat-strip"><span><b>'+F(counts.marked)+'</b> / '+F(counts.total)+' '+(de?"Teile markiert":"pieces marked")+'</span><span><b>'+F(counts.crafted)+'</b> '+(de?"hergestellt":"crafted")+'</span></div></div><p class="progress-explain">'+(de?"Die Ausrüstung ist nach Niedrig-/Hochrang und Seltenheit sortiert. Neue Materialien schalten den entsprechenden Rüstungssatz beim Schmied frei; konkrete Jägerrang-Grenzen werden nicht ergänzt, wenn sie nicht in den Daten stehen. Markiere jedes Teil selbst als freigeschaltet oder hergestellt.":"Equipment is grouped by low/high rank and rarity. Finding new materials unlocks the corresponding set at the smithy; exact Hunter Rank gates are not invented when the data does not provide them. Mark each piece as unlocked or crafted yourself.")+'</p>'+(rankHtml||'<div class="empty-state">'+(de?"Keine Rüstungssets für diese Suche gefunden.":"No armor sets found.")+'</div>');
+}
+function progression(){
+ const de=S.lang==="de",tab=S.progressTab||"weapons",markedW=Object.values(O(S.progress.weapons)).filter(x=>x==="unlocked"||x==="crafted").length,markedA=Object.values(O(S.progress.armor)).filter(x=>x==="unlocked"||x==="crafted").length;
+ return title("JÄGERPFAD",de?"Waffen- & Rüstungsfortschritt":"Weapon & armor progression",de?"Folge den echten Upgrade-Verzweigungen, entdecke Ausrüstungsstufen und verfolge deine eigenen Freischaltungen.":"Follow real upgrade branches, browse equipment tiers, and track your own unlocks.",D("weapons").length+D("armor").length)+
+ '<div class="progress-overview-strip"><div><small>'+(de?"WAFFEN MARKIERT":"WEAPONS MARKED")+'</small><b>'+F(markedW)+' / '+F(D("weapons").length)+'</b></div><div><small>'+(de?"RÜSTUNGSTEILE MARKIERT":"ARMOR PIECES MARKED")+'</small><b>'+F(markedA)+' / '+F(D("armor").length)+'</b></div><button type="button" class="progress-reset-btn" data-progress-reset>'+(de?"Fortschritt zurücksetzen":"Reset progress")+'</button></div>'+
+ '<div class="progress-tabs"><button type="button" data-progress-tab="weapons" class="'+(tab==="weapons"?"active":"")+'">⚔ '+(de?"Waffenbaum":"Weapon trees")+'</button><button type="button" data-progress-tab="armor" class="'+(tab==="armor"?"active":"")+'">⬡ '+(de?"Rüstungspfad":"Armor path")+'</button></div>'+
+ (tab==="armor"?progressArmorPath():progressWeaponTree())+
+ '<p class="progress-local-note">'+(de?"Deine Markierungen bleiben lokal in diesem Browser gespeichert. Sie werden nicht automatisch aus deinem Spielstand ausgelesen.":"Your progress marks are saved locally in this browser. They are not read automatically from your game save.")+'</p>';
+}
+
 function render(){
  if(!S.ready)return;
- const pages={home,weapons,armor,build,monsters,items,skills,decorations,charms,missions,locations,gathering};
+ const pages={home,weapons,armor,build,monsters,items,skills,decorations,charms,missions,locations,gathering,progression};
  $("#app").innerHTML=(pages[S.route]||home)();
  $("#searchStrip").classList.toggle("hidden",S.route==="build");
  $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.route===S.route));
@@ -244,6 +347,9 @@ function bind(){
  $("#mainNav").addEventListener("click",e=>{const b=e.target.closest("[data-route]");if(b)route(b.dataset.route)});
  document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){route(g.dataset.go);return}
+  const mark=e.target.closest("[data-progress-mark]");if(mark){e.preventDefault();changeProgress(mark.dataset.progressMark,mark.dataset.progressId);return}
+  const tab=e.target.closest("[data-progress-tab]");if(tab){S.progressTab=tab.dataset.progressTab;render();return}
+  const reset=e.target.closest("[data-progress-reset]");if(reset){if(confirm(S.lang==="de"?"Alle lokal gespeicherten Fortschrittsmarkierungen löschen?":"Clear all locally saved progress marks?")){S.progress={weapons:{},armor:{}};try{localStorage.removeItem("whh-progression-v1")}catch(_){}render()}return}
   const typ=e.target.closest("[data-type]");if(typ){S.route="weapons";S.filter=typ.dataset.type;render();return}
   const farm=e.target.closest("[data-farm-material]");if(farm){const id=farm.dataset.farmMaterial;const item=byId(D("items"),id);S.gatherMaterial=item?name(item):farm.dataset.farmName;S.gatherQuery="";S.gatherRegion="all";S.gatherKind="all";const dlg=$("#detailDialog");if(dlg.open)dlg.close();route("gathering");return}
   const clearFarm=e.target.closest("[data-clear-farm]");if(clearFarm){S.gatherMaterial="";render();return}
@@ -259,6 +365,7 @@ function bind(){
  $("#app").addEventListener("change",e=>{
   const t=e.target;
   if(["weaponType","armorType","monsterKind"].includes(t.id)){S.filter=t.value;render()} if(t.id==="armorRank"){S.armorRank=t.value;render()}
+  if(t.id==="progressWeaponType"){S.progressWeaponType=t.value;render()} if(t.id==="progressArmorRank"){S.progressArmorRank=t.value;render()}
   if(t.id==="weaponSort"){const sel=t.value;const list=D("weapons").filter(w=>(!S.filter||w.kind===S.filter)&&(!S.search||JSON.stringify(w).toLowerCase().includes(S.search.toLowerCase())));if(sel==="damage")list.sort((a,b)=>(N(O(b.damage).raw)||0)-(N(O(a.damage).raw)||0));if(sel==="rarity")list.sort((a,b)=>(N(b.rarity)||0)-(N(a.rarity)||0));if(sel==="name")list.sort((a,b)=>name(a).localeCompare(name(b)));const grid=$("#app .card-grid");if(grid)grid.innerHTML=list.map(weaponCard).join("")}
   if(t.id==="gatherRegion"){S.gatherRegion=t.value;render()} if(t.id==="gatherKind"){S.gatherKind=t.value;render()}
   if(t.dataset.build){S.build[t.dataset.build]=t.value;render()}
@@ -270,5 +377,5 @@ function bind(){
   if(e.target.id==="resetBuild"){S.build={weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}};render()}
  });
 }
-document.addEventListener("DOMContentLoaded",async()=>{loadSaved();sharedBuild();bind();await load()});
+document.addEventListener("DOMContentLoaded",async()=>{loadSaved();loadProgress();sharedBuild();bind();await load()});
 })();

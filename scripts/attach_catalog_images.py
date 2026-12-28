@@ -195,19 +195,26 @@ def attach_armor(source):
         fallback = 0
         for armor in rows:
             armor.pop("imageIsSlotIcon", None)
+            armor.pop("imageIsSetArtwork", None)
             armor.pop("imageSourceUrl", None)
             armor.pop("imageLicense", None)
             set_name = armor.get("armorSet", {}).get("name", "")
             candidates = by_name[locale].get(armor_set_key(set_name), [])
             candidates = candidates if len(candidates) == 1 else []
             image = ""
-            if candidates:
-                images = candidates[0].get("images", [])
-                slot = KINDS.get(armor.get("kind"))
-                if slot is not None and slot < len(images):
-                    image = images[slot]
-                    armor["imageSourceUrl"] = "https://mhwilds.kiranico.com/data/armor-series"
-                    matched += 1
+            images = candidates[0].get("images", []) if candidates else []
+            slot = KINDS.get(armor.get("kind"))
+            if slot is not None and slot < len(images):
+                image = images[slot]
+                armor["imageSourceUrl"] = "https://mhwilds.kiranico.com/data/armor-series"
+                matched += 1
+            elif images:
+                # Some set pages publish fewer than five cutouts. Reuse the
+                # actual set render before falling back to a generic slot icon.
+                image = images[0]
+                armor["imageSourceUrl"] = "https://mhwilds.kiranico.com/data/armor-series"
+                armor["imageIsSetArtwork"] = True
+                fallback += 1
             if image:
                 armor["imageUrl"] = image
             else:
@@ -226,7 +233,7 @@ def attach_armor(source):
         )
         counts[locale] = {
             "individualImages": matched,
-            "slotIconFallbacks": fallback,
+            "fallbackImages": fallback,
             "total": len(rows),
         }
     return counts

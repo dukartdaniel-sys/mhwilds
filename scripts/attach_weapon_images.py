@@ -10,7 +10,7 @@ import sys
 import unicodedata
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 
 PAGE_URL = "https://mhwilds.kiranico.com/de/data/weapons"
 PUSH_RE = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
@@ -24,6 +24,30 @@ TYPE_TO_KIND = {
     "LIGHT_BOWGUN": "light-bowgun",
 }
 IMAGE_ORIGIN = "https://mhwilds.kiranico.net"
+WIKI_WEAPON_NAMES = {
+    "great-sword": "Great Sword",
+    "long-sword": "Long Sword",
+    "sword-shield": "Sword and Shield",
+    "dual-blades": "Dual Blades",
+    "hammer": "Hammer",
+    "hunting-horn": "Hunting Horn",
+    "lance": "Lance",
+    "gunlance": "Gunlance",
+    "switch-axe": "Switch Axe",
+    "charge-blade": "Charge Blade",
+    "insect-glaive": "Insect Glaive",
+    "light-bowgun": "Light Bowgun",
+    "heavy-bowgun": "Heavy Bowgun",
+    "bow": "Bow",
+}
+
+
+def wiki_weapon_icon(kind):
+    weapon_name = WIKI_WEAPON_NAMES.get(kind)
+    if not weapon_name:
+        return ""
+    filename = f"MHWilds-{weapon_name} Icon Rare 1.png"
+    return "https://monsterhunterwiki.org/wiki/Special:Redirect/file/" + quote(filename)
 
 
 def walk(node):
@@ -163,6 +187,7 @@ def main():
     id_to_url = {}
     matched_en = 0
     unmatched = []
+    fallback_en = 0
 
     for w in en_weapons:
         candidates = by_name.get(norm(w.get("name", "")), [])
@@ -176,11 +201,20 @@ def main():
             id_to_url[str(w.get("id"))] = url
             matched_en += 1
         else:
-            w.pop("imageUrl", None)
+            fallback = wiki_weapon_icon(w.get("kind"))
+            if fallback:
+                w["imageUrl"] = fallback
+                w["imageIsTypeIcon"] = True
+                w["imageSourceUrl"] = "https://monsterhunterwiki.org/wiki/Help:Image_Files"
+                w["imageLicense"] = "CC-BY-SA-4.0"
+                fallback_en += 1
+            else:
+                w.pop("imageUrl", None)
             if len(unmatched) < 25:
                 unmatched.append(str(w.get("name", "?")))
 
     matched_de = 0
+    fallback_de = 0
     for w in de_weapons:
         url = id_to_url.get(str(w.get("id")))
         if not url:
@@ -189,9 +223,18 @@ def main():
                 url = candidates[0]["imageUrl"]
         if url:
             w["imageUrl"] = url
-            matched_de += 1
+            if str(w.get("id")) in id_to_url:
+                matched_de += 1
         else:
-            w.pop("imageUrl", None)
+            fallback = wiki_weapon_icon(w.get("kind"))
+            if fallback:
+                w["imageUrl"] = fallback
+                w["imageIsTypeIcon"] = True
+                w["imageSourceUrl"] = "https://monsterhunterwiki.org/wiki/Help:Image_Files"
+                w["imageLicense"] = "CC-BY-SA-4.0"
+                fallback_de += 1
+            else:
+                w.pop("imageUrl", None)
 
     rate = matched_en / max(1, len(en_weapons))
     print(f"Kiranico rows parsed: {len(source)}")
@@ -209,6 +252,8 @@ def main():
         "parsedRows": len(source),
         "mappedEnglish": matched_en, "totalEnglish": len(en_weapons),
         "mappedGerman": matched_de, "totalGerman": len(de_weapons),
+        "gameIconFallbackEnglish": fallback_en,
+        "gameIconFallbackGerman": fallback_de,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
