@@ -71,6 +71,7 @@ function weapons(){
  const sort=$("#weaponSort")&&$("#weaponSort").value;
  if(sort==="damage")list.sort((a,b)=>(N(O(b.damage).raw)||0)-(N(O(a.damage).raw)||0));
  if(sort==="rarity")list.sort((a,b)=>(N(b.rarity)||0)-(N(a.rarity)||0));
+ if(sort==="name")list.sort((a,b)=>name(a).localeCompare(name(b),S.lang==="de"?"de":"en"));
  return title("ARSENAL","Waffen-Datenbank","Alle 14 Waffengattungen mit Stats, Elementen, Slots, Skills, Ammo/Coatings und Schmiede- bzw. Upgrade-Kosten.",D("weapons").length)+
  '<div class="filter-row"><select id="weaponType" class="filter-select"><option value="">Alle Waffentypen</option>'+types.map(k=>'<option value="'+k+'" '+(S.filter===k?"selected":"")+'>'+E(label(k))+'</option>').join("")+'</select><select id="weaponSort" class="filter-select"><option value="name">Name A–Z</option><option value="damage">Angriff absteigend</option><option value="rarity">Seltenheit absteigend</option></select><span class="result-count">'+F(list.length)+' Treffer</span></div>'+
  (list.length?'<div class="card-grid">'+list.map(weaponCard).join("")+'</div>':'<div class="empty-state">Keine Waffen gefunden.</div>');
@@ -157,7 +158,7 @@ function build(){
  fields+=control("charm","Talisman",charmOpts,S.build.charm,"Keinen Talisman");
  const equipment=[["weapon",byId(D("weapons"),S.build.weapon)],...slots.map(k=>[k,byId(D("armor"),S.build[k])])],totals={},decoRows=[];
  function addSkills(list){A(list).forEach(s=>{const n=name(s.skill||s);totals[n]=(totals[n]||0)+(N(s.level)||0)})}
- equipment.forEach(([key,g])=>{if(!g)return;addSkills(g.skills);A(g.slots).forEach((max,i)=>{const id=key+"-"+i,chosen=S.build.decorations[id]||"",kind=key==="weapon"?"weapon":"armor";const choices=D("decorations").filter(d=>d.kind===kind&&N(d.slot)<=N(max));const deco=byId(D("decorations"),chosen);if(deco)addSkills(deco.skills);decoRows.push('<div class="deco-row"><b>'+E(key==="weapon"?"Waffe":label(key))+'</b><label class="deco-select"><span>Slot '+(i+1)+' · Stufe '+F(max)+'</span><select data-deco="'+id+'"><option value="">Leer lassen</option>'+choices.map(d=>'<option value="'+E(d.id)+'" '+(String(d.id)===String(chosen)?"selected":"")+'>'+E(name(d))+' (S'+F(d.slot)+')</option>').join("")+'</select></label></div>')})});
+ equipment.forEach(([key,g])=>{if(!g)return;addSkills(g.skills);A(g.slots).forEach((max,i)=>{const id=key+"-"+i,chosen=S.build.decorations[id]||"",kind=key==="weapon"?"weapon":"armor";const choices=D("decorations").filter(d=>d.kind===kind&&N(d.slot)<=N(max));const deco=byId(D("decorations"),chosen);if(deco&&choices.some(d=>String(d.id)===String(deco.id)))addSkills(deco.skills);else if(deco)delete S.build.decorations[id];decoRows.push('<div class="deco-row"><b>'+E(key==="weapon"?"Waffe":label(key))+'</b><label class="deco-select"><span>Slot '+(i+1)+' · Stufe '+F(max)+'</span><select data-deco="'+id+'"><option value="">Leer lassen</option>'+choices.map(d=>'<option value="'+E(d.id)+'" '+(String(d.id)===String(chosen)?"selected":"")+'>'+E(name(d))+' (S'+F(d.slot)+')</option>').join("")+'</select></label></div>')})});
  const activeBonuses=[], armorPieces=slots.map(k=>byId(D("armor"),S.build[k])).filter(Boolean), setCounts={}, groupCounts={}, seenSets={};
  armorPieces.forEach(piece=>{const sid=O(piece.armorSet).id;if(sid!=null)setCounts[sid]=(setCounts[sid]||0)+1;});
  armorPieces.forEach(piece=>{const sid=O(piece.armorSet).id;if(sid==null||seenSets[sid])return;seenSets[sid]=true;const set=byId(D("armorSets"),sid);if(!set)return;const gid=O(set.groupBonusSkill).id;if(gid!=null)groupCounts[gid]=(groupCounts[gid]||0)+setCounts[sid];});
@@ -246,12 +247,13 @@ function bind(){
   const t=e.target;
   if(["weaponType","armorType","monsterKind"].includes(t.id)){S.filter=t.value;render()} if(t.id==="armorRank"){S.armorRank=t.value;render()}
   if(t.id==="weaponSort"){const sel=t.value;const list=D("weapons").filter(w=>(!S.filter||w.kind===S.filter)&&(!S.search||JSON.stringify(w).toLowerCase().includes(S.search.toLowerCase())));if(sel==="damage")list.sort((a,b)=>(N(O(b.damage).raw)||0)-(N(O(a.damage).raw)||0));if(sel==="rarity")list.sort((a,b)=>(N(b.rarity)||0)-(N(a.rarity)||0));if(sel==="name")list.sort((a,b)=>name(a).localeCompare(name(b)));const grid=$("#app .card-grid");if(grid)grid.innerHTML=list.map(weaponCard).join("")}
+  if(t.id==="gatherRegion"){S.gatherRegion=t.value;render()} if(t.id==="gatherKind"){S.gatherKind=t.value;render()}
   if(t.dataset.build){S.build[t.dataset.build]=t.value;render()}
   if(t.dataset.deco){S.build.decorations[t.dataset.deco]=t.value;render()}
  });
  $("#app").addEventListener("click",e=>{
   if(e.target.id==="saveBuild"){const n=prompt("Name für diesen Build:","Mein Wilds Build");if(n){const w=byId(D("weapons"),S.build.weapon);S.saved.unshift({name:n,summary:name(w),build:JSON.parse(JSON.stringify(S.build))});localStorage.setItem("whh-builds",JSON.stringify(S.saved));render()}}
-  if(e.target.id==="copyBuild"){const u=new URL(location.href);u.searchParams.set("build",encodeURIComponent(JSON.stringify(S.build)));navigator.clipboard.writeText(u.href).then(()=>alert("Build-Link kopiert.")).catch(()=>prompt("Build-Link kopieren:",u.href))}
+  if(e.target.id==="copyBuild"){const u=new URL(location.href);u.searchParams.set("build",encodeURIComponent(JSON.stringify(S.build)));if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u.href).then(()=>alert("Build-Link kopiert.")).catch(()=>prompt("Build-Link kopieren:",u.href))}else{prompt("Build-Link kopieren:",u.href)}}
   if(e.target.id==="resetBuild"){S.build={weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}};render()}
  });
 }
