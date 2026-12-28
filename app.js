@@ -1,0 +1,201 @@
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const A=v=>Array.isArray(v)?v:[], O=v=>v&&typeof v==="object"?v:{}, N=v=>Number.isFinite(Number(v))?Number(v):null;
+const E=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const F=v=>N(v)===null?"–":new Intl.NumberFormat().format(N(v));
+const P=v=>N(v)===null?"–":F(v)+"%", Z=v=>N(v)===null?"–":F(v)+" z";
+const L={ "great-sword":"Großschwert","long-sword":"Langschwert","sword-and-shield":"Schwert & Schild","dual-blades":"Doppelklingen","hammer":"Hammer","hunting-horn":"Jagdhorn","lance":"Lanze","gunlance":"Gewehrlanze","switch-axe":"Morph-Axt","charge-blade":"Energieklinge","insect-glaive":"Insektenglefe","light-bowgun":"Leichtes Bogengewehr","heavy-bowgun":"Schweres Bogengewehr","bow":"Bogen","head":"Kopf","chest":"Brust","arms":"Arme","waist":"Taille","legs":"Beine","low":"Niedriger Rang","high":"Hoher Rang","master":"Meisterrang","large":"Großes Monster","small":"Kleines Monster","target-reward":"Quest-Belohnung","carve":"Schnitzen","carve-severed":"Abgetrenntes Teil schnitzen","broken-part":"Teilbruch","wound-destroyed":"Wunde zerstört","tempered-wound-destroyed":"Temperierte Wunde zerstört","endemic-capture":"Lebensform gefangen","slinger-gather":"Schleuder-Sammelobjekt","carve-rotten":"Verrottetes Schnitzmaterial","carve-crystallized":"Kristallisiertes Schnitzmaterial","broken-fragment":"Bruchstück","hunt":"Jagd","kill":"Erlegen","capture":"Fangen","collect":"Sammeln","transport":"Transport","arena":"Arena","boss-rush":"Boss-Rush","repel":"Vertreiben","main":"Hauptmission","side":"Nebenaktivität","extra":"Zusatzaktivität","optional":"Optionale Quest","assignment":"Auftrag","weapon":"Waffe","armor":"Rüstung","fire":"Feuer","water":"Wasser","ice":"Eis","thunder":"Donner","dragon":"Drache","poison":"Gift","sleep":"Schlaf","paralysis":"Lähmung","blastblight":"Explosion","stun":"Betäubung","slash":"Schnitt","blunt":"Wucht","pierce":"Fernkampf"};
+const label=v=>S.lang==="en"?String(v||"Unknown").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()):(L[String(v||"")]||String(v||"Nicht hinterlegt").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
+const files={weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",armorSets:"armor-sets.json",skills:"skills.json",decorations:"decorations.json",items:"items.json",locations:"locations.json",missions:"missions.json",charms:"charms.json",motionValues:"motion-values.json",ailments:"ailments.json",partNames:"part-names.json",metadata:"metadata.json"};
+const types=["great-sword","long-sword","sword-and-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
+const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
+const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
+const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';
+const itemName=c=>name(O(c).item||c);
+const costs=list=>A(list).map(c=>'<div class="cost-row"><span class="cost-name">'+E(itemName(c))+'</span><b>× '+F(c.quantity)+'</b></div>').join("")||'<p class="muted">Keine Materialkosten hinterlegt.</p>';
+const statGrid=list=>'<div class="detail-stats">'+list.map(x=>'<div><small>'+E(x[0])+'</small><b>'+E(x[1])+'</b></div>').join("")+'</div>';
+const skillChips=list=>A(list).length?'<div class="skill-chips">'+A(list).map(s=>'<span><b>'+E(name(s.skill||s))+'</b><small>Lv. '+F(s.level)+'</small></span>').join("")+'</div>':'<p class="muted">Keine Skills hinterlegt.</p>';
+const kindIcon=k=>({ore:"⛏",scale:"◈",hide:"▰",bone:"⌁",gem:"◆",potion:"⚗",mushroom:"✿",wing:"⌑",tail:"⌁",claw:"⌖",shell:"⬡",crystal:"◇",bug:"✧",fish:"≈",meat:"◆",plant:"❀",pill:"●",trap:"⌑"})[k]||"◈";
+const searchFilter=(arr)=>A(arr).filter(x=>!S.search||JSON.stringify(x).toLowerCase().includes(S.search.toLowerCase()));
+function title(k,t,d,n){return '<div class="section-head"><div><div class="eyebrow">'+E(k)+'</div><h1>'+E(t)+'</h1><p>'+E(d)+'</p></div><div class="count-box"><b>'+F(n)+'</b><small>Einträge</small></div></div>'}
+async function load(){
+ const rows=await Promise.all(Object.entries(files).map(async([k,f])=>{try{const r=await fetch("./data/"+S.lang+"/"+f+"?v="+S.lang,{cache:"no-cache"});if(!r.ok)throw 0;return[k,await r.json()]}catch(_){return[k,k==="metadata"?{}:[]]}}));
+ S.data=Object.fromEntries(rows);S.ready=true;buildItemIndex();
+ const m=O(S.data.metadata);$("#dataStatus").textContent=D("weapons").length?"Datenbank online":"Datenquelle nicht erreichbar";
+ $("#lastUpdated").textContent=m.generatedAt?"Aktualisiert "+new Date(m.generatedAt).toLocaleString(S.lang==="de"?"de-DE":"en-GB"):"Datenstand unbekannt";
+ render();
+}
+function home(){
+ const m=O(S.data.metadata), quick=[["Build zusammenstellen","Waffe, Rüstung, Talisman und Dekorationen kombinieren.","build","✦"],["Monster-Drops finden","Schnitz-, Wund- und Bruchbelohnungen ansehen.","monsters","♜"],["Material-Verwendungen","Finde alle Waffen und Rüstungsteile, die ein Material benötigen.","items","◈"],["Waffenbaum ansehen","Angriff, Element, Slots und Upgrade-Kosten vergleichen.","weapons","⚔"]];
+ const metrics=[["Waffen",D("weapons").length,"⚔","weapons"],["Rüstungsteile",D("armor").length,"⬡","armor"],["Monster",D("monsters").length,"♜","monsters"],["Materialien",D("items").length,"◈","items"],["Dekorationen",D("decorations").length,"◇","decorations"],["Skills",D("skills").length,"✦","skills"]];
+ return '<section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> HUNTER DATABASE · '+E(m.version?m.version.slice(0,10):"FIELD DATA")+'</div><h1>Dein nächster<br><em>Jagdplan</em> beginnt hier.</h1><p>Alle Ausrüstungsdaten, Monster-Drops, Materialien und Skills in einer übersichtlichen Datenbank – mit Build-Planer und Material-Rückwärtssuche.</p><div class="hero-actions"><button class="primary-btn" data-go="build">Build erstellen ↗</button><button class="ghost-btn" data-go="weapons">Waffen erkunden</button></div><div class="hero-note">DE / EN · automatische Datenaktualisierung · Desktop & Mobile</div></div><div class="hero-visual"><div class="ring"></div><div class="ring ring-two"></div><div class="hero-emblem">W<span>✦</span>H</div><div class="visual-caption">FIELD<br>RESEARCH <b>001</b></div><div class="visual-stamp">WILDS<br>HUNTER<br>HUB</div></div></section>'+
+ '<div class="metric-grid">'+metrics.map(x=>'<button class="metric-card" data-go="'+x[3]+'"><span>'+x[2]+'</span><b>'+F(x[1])+'</b><small>'+x[0]+'</small></button>').join("")+'</div>'+
+ '<section class="content-block"><div class="block-heading"><div><div class="eyebrow">14 WAFFENKLASSEN</div><h2>Wähle deinen Kampfstil</h2></div><button class="text-btn" data-go="weapons">Alle Waffen ansehen →</button></div><div class="type-grid">'+types.map(k=>'<button class="type-chip" data-type="'+k+'"><span>'+E(label(k))+'</span><small>'+F(D("weapons").filter(w=>w.kind===k).length)+' Waffen</small></button>').join("")+'</div></section>'+
+ '<section class="content-block"><div class="block-heading"><div><div class="eyebrow">DEIN JÄGER-WERKZEUG</div><h2>Direkt zum Ziel</h2></div></div><div class="quick-grid">'+quick.map(q=>'<button class="quick-card" data-go="'+q[2]+'"><span class="quick-icon">'+q[3]+'</span><b>'+q[0]+'</b><small>'+q[1]+'</small><i>↗</i></button>').join("")+'</div></section>'+
+ '<section class="notice-row"><span>ⓘ</span><div><b>Transparente Datenlage</b><p>Materialkosten, Werte und Drop-Raten erscheinen nur, wenn sie in der Datenquelle enthalten sind. Fehlende Werte werden nicht geschätzt.</p></div></section>';
+}
+function weaponCard(w){
+ const d=O(w.damage),el=O(w.element),st=O(w.status),craft=O(w.crafting);
+ return '<article class="data-card" data-open="weapon" data-id="'+E(w.id)+'">'+art("weapon",label(w.kind).slice(0,2).toUpperCase())+'<div class="card-main"><div class="card-top">'+badge(label(w.kind),"type")+' '+badge("R"+(w.rarity||"?"),"rarity")+'</div><h3>'+E(name(w))+'</h3><div class="stat-line"><span>Angriff <b>'+F(d.display||d.raw)+'</b></span><span>Affinität <b>'+P(w.affinity)+'</b></span></div><div class="card-meta"><span>Element: '+E(el.kind?label(el.kind)+" "+F(el.damage):"–")+'</span><span>Status: '+E(st.kind?label(st.kind)+" "+F(st.damage):"–")+'</span></div><div class="card-bottom"><span>Slots '+(A(w.slots).join(" · ")||"–")+'</span><span>'+(A(craft.craftingMaterials).length||A(craft.upgradeMaterials).length?"Kosten hinterlegt":"Kosten fehlen")+' ↗</span></div></div></article>';
+}
+function weapons(){
+ let list=searchFilter(D("weapons")).filter(w=>!S.filter||S.filter==="all"||w.kind===S.filter);
+ const sort=$("#weaponSort")&&$("#weaponSort").value;
+ if(sort==="damage")list.sort((a,b)=>(N(O(b.damage).raw)||0)-(N(O(a.damage).raw)||0));
+ if(sort==="rarity")list.sort((a,b)=>(N(b.rarity)||0)-(N(a.rarity)||0));
+ return title("ARSENAL","Waffen-Datenbank","Alle 14 Waffengattungen mit Stats, Elementen, Slots, Skills, Ammo/Coatings und Schmiede- bzw. Upgrade-Kosten.",D("weapons").length)+
+ '<div class="filter-row"><select id="weaponType" class="filter-select"><option value="">Alle Waffentypen</option>'+types.map(k=>'<option value="'+k+'" '+(S.filter===k?"selected":"")+'>'+E(label(k))+'</option>').join("")+'</select><select id="weaponSort" class="filter-select"><option value="name">Name A–Z</option><option value="damage">Angriff absteigend</option><option value="rarity">Seltenheit absteigend</option></select><span class="result-count">'+F(list.length)+' Treffer</span></div>'+
+ (list.length?'<div class="card-grid">'+list.map(weaponCard).join("")+'</div>':'<div class="empty-state">Keine Waffen gefunden.</div>');
+}
+function armorCard(a){
+ const d=O(a.defense),r=O(a.resistances);
+ return '<article class="data-card" data-open="armor" data-id="'+E(a.id)+'">'+art("armor",label(a.kind).slice(0,2).toUpperCase())+'<div class="card-main"><div class="card-top">'+badge(label(a.kind),"type")+' '+badge(label(a.rank),"rank")+' '+badge("R"+(a.rarity||"?"),"rarity")+'</div><h3>'+E(name(a))+'</h3><div class="stat-line"><span>Verteidigung <b>'+F(d.base)+' / '+F(d.max)+'</b></span><span>Skills <b>'+A(a.skills).length+'</b></span></div><div class="resist-row">'+["fire","water","ice","thunder","dragon"].map(k=>'<span>'+label(k).slice(0,2)+' '+(N(r[k])===null?"–":(r[k]>0?"+":"")+r[k])+'</span>').join("")+'</div><div class="card-bottom"><span>Slots '+(A(a.slots).join(" · ")||"–")+'</span><span>Details ↗</span></div></div></article>';
+}
+function armor(){
+ let list=searchFilter(D("armor")).filter(a=>(!S.filter||a.kind===S.filter)&&(S.armorRank==="all"||a.rank===S.armorRank));
+ return title("ARMORY","Rüstung & Sets","Jedes Kopf-, Brust-, Arm-, Taillen- und Beinteil: Verteidigung, Widerstände, Slots, Skills und Materialien.",D("armor").length)+
+ '<div class="filter-row"><select id="armorType" class="filter-select"><option value="">Alle Rüstungsslots</option>'+slots.map(k=>'<option value="'+k+'" '+(S.filter===k?"selected":"")+'>'+label(k)+'</option>').join("")+'</select><select id="armorRank" class="filter-select"><option value="all" '+(S.armorRank==="all"?"selected":"") +'>Alle Ränge</option><option value="low" '+(S.armorRank==="low"?"selected":"") +'>Niedrig</option><option value="high" '+(S.armorRank==="high"?"selected":"") +'>Hoch</option></select><span class="result-count">'+F(list.length)+' Treffer</span></div>'+
+ '<div class="set-strip"><b>'+F(D("armorSets").length)+' Rüstungssets</b><span>inkl. Set-Boni und Gruppen-Skills</span><button class="text-btn" data-open="sets">Set-Übersicht →</button></div><div class="card-grid">'+list.map(armorCard).join("")+'</div>';
+}
+function monsters(){
+ const list=searchFilter(D("monsters")).filter(m=>!S.filter||m.kind===S.filter);
+ return title("BESTIARIUM","Monster & Schwachstellen","Große und kleine Monster, Fundgebiete, Hitzones, Körperteile sowie Schnitz-, Wund- und Bruchbelohnungen.",D("monsters").length)+
+ '<div class="filter-row"><select id="monsterKind" class="filter-select"><option value="">Alle Monster</option><option value="large">Große Monster</option><option value="small">Kleine Monster</option></select><span class="result-count">'+F(list.length)+' Treffer</span></div>'+
+ '<div class="card-grid">'+list.map(m=>'<article class="data-card" data-open="monster" data-id="'+E(m.id)+'">'+art("monster","♜")+'<div class="card-main"><div class="card-top">'+badge(label(m.kind),"type")+' '+badge(label(m.species),"rank")+'</div><h3>'+E(name(m))+'</h3><p class="card-desc">'+E(m.description||m.features||"")+'</p><div class="card-bottom"><span>'+F(A(m.rewards).length)+' Drop-Einträge</span><span>'+F(A(m.locations).length)+' Gebiete ↗</span></div></div></article>').join("")+'</div>';
+}
+function buildItemIndex(){
+ const ix={};function entry(id){const k=String(id);if(!ix[k])ix[k]={sources:[],crafts:[]};return ix[k]}function addSource(id,src){if(id!=null)entry(id).sources.push(src)}function addCraft(id,src){if(id!=null)entry(id).crafts.push(src)}
+ D("monsters").forEach(m=>A(m.rewards).forEach(r=>A(r.conditions).forEach(c=>addSource(O(r.item).id,{type:"monster",name:name(m),condition:c,loc:A(m.locations).map(name).join(", ")}))));
+ D("missions").forEach(m=>A(O(m.rewards).items).forEach(r=>addSource(O(r.item).id,{type:"quest",name:name(m),condition:{kind:"quest-reward",chance:r.chance,quantity:r.amount,rank:""},loc:name(O(m.objective).location)}))));
+ D("weapons").forEach(w=>{const c=O(w.crafting);A(c.craftingMaterials).concat(A(c.upgradeMaterials)).forEach(m=>addCraft(O(m.item).id,{type:"weapon",name:name(w)}))});
+ D("armor").forEach(a=>A(O(a.crafting).materials).forEach(m=>addCraft(O(m.item).id,{type:"armor",name:name(a)})));
+ D("charms").forEach(ch=>A(ch.ranks).forEach(r=>A(O(r.crafting).materials).forEach(m=>addCraft(O(m.item).id,{type:"charm",name:name(r)}))));S.itemIndex=ix;
+}
+function sourceIndex(id){return S.itemIndex[String(id)]||{sources:[],crafts:[]};}
+function items(){
+ const list=searchFilter(D("items"));
+ return title("MATERIAL-LAGER","Materialien & Items","Fundquellen rückwärts durchsuchen: Monster-Drops mit Bedingung und Chance, Quest-Belohnungen, Rezepte und Ausrüstungsbedarf.",D("items").length)+
+ '<div class="filter-row"><span class="result-count">'+F(list.length)+' Materialien</span><span class="muted small">Öffne ein Material für Fundquellen & Verwendungen.</span></div><div class="card-grid">'+list.map(i=>{const ix=sourceIndex(i.id);return '<article class="data-card" data-open="item" data-id="'+E(i.id)+'">'+art(O(i.icon).kind,kindIcon(O(i.icon).kind))+'<div class="card-main"><div class="card-top">'+badge("Seltenheit "+(i.rarity||"?"),"rarity")+' '+badge(label(O(i.icon).kind),"type")+'</div><h3>'+E(name(i))+'</h3><p class="card-desc">'+E(i.description||"")+'</p><div class="card-bottom"><span>Tragelimit '+F(i.carryLimit)+'</span><span>'+F(ix.sources.length)+' Fundbedingungen ↗</span></div></div></article>'}).join("")+'</div>';
+}
+function skills(){
+ const list=searchFilter(D("skills"));
+ return title("JÄGER-WISSEN","Fähigkeiten & Skills","Skill-Beschreibungen, Level-Effekte und Rückverknüpfungen zu Rüstung, Waffen, Dekorationen und Talismanen.",D("skills").length)+
+ '<div class="simple-list">'+list.map(s=>'<article class="simple-row" data-open="skill" data-id="'+E(s.id)+'"><div class="simple-symbol">✦</div><div class="simple-main"><b>'+E(name(s))+'</b><p>'+E(s.description||"")+'</p><small>'+E(label(s.kind))+' · '+A(s.ranks).length+' Level</small></div><span class="arrow">↗</span></article>').join("")+'</div>';
+}
+function decorations(){
+ const list=searchFilter(D("decorations"));
+ return title("SCHMUCK","Dekorationen","Alle Juwelen mit Slot-Stufe, Ausrüstungsgruppe und Skill-Effekten. Kombinierte Dekorationen sind einzeln erfasst.",D("decorations").length)+
+ '<div class="card-grid">'+list.map(d=>'<article class="data-card" data-open="decoration" data-id="'+E(d.id)+'">'+art("decoration","◇")+'<div class="card-main"><div class="card-top">'+badge(label(d.kind),"type")+' '+badge("Slot "+F(d.slot),"rarity")+'</div><h3>'+E(name(d))+'</h3><p class="card-desc">'+E(d.description||"")+'</p><div class="card-bottom"><span>Rarität '+F(d.rarity)+'</span><span>Details ↗</span></div></div></article>').join("")+'</div>';
+}
+function charms(){
+ const list=searchFilter(D("charms"));
+ return title("TALISMANE","Talismane & Stufen","Jede Talisman-Linie mit Stufen, Skills, Seltenheit, Herstellbarkeit und Materialkosten.",D("charms").length)+
+ '<div class="simple-list">'+list.map(c=>'<article class="simple-row" data-open="charm" data-id="'+E(c.id)+'"><div class="simple-symbol">◉</div><div class="simple-main"><b>'+E(name(A(c.ranks)[0]||c))+'</b><p>'+A(c.ranks).map(name).map(E).join(" · ")+'</p><small>'+A(c.ranks).length+' Stufen'+(c.randomized?" · Zufalls-Talisman":"")+'</small></div><span class="arrow">↗</span></article>').join("")+'</div>';
+}
+function missions(){
+ const list=searchFilter(D("missions"));
+ return title("AUFTRÄGE","Quests & Missionen","Haupt-, Neben- und optionale Aufträge mit Zielen, Fundgebieten, Voraussetzungen und Belohnungen.",D("missions").length)+
+ '<div class="simple-list">'+list.map(m=>'<article class="simple-row" data-open="mission" data-id="'+E(m.id)+'"><div class="simple-symbol">⚑</div><div class="simple-main"><b>'+E(name(m))+'</b><p>'+E(m.description||"")+'</p><small>'+E(label(m.kind))+' · '+(O(m.chapter).major?"Kapitel "+m.chapter.major+"."+m.chapter.minor:"")+' · '+E(label(O(m.objective).kind))+'</small></div><span class="arrow">↗</span></article>').join("")+'</div>';
+}
+function locations(){
+ const list=searchFilter(D("locations"));
+ return title("WELTKARTE","Gebiete & Camps","Alle bekannten Gebiete, Zonen und Camps mit Fundorten und Sicherheitsstufen.",D("locations").length)+
+ '<div class="card-grid">'+list.map(l=>'<article class="data-card" data-open="location" data-id="'+E(l.id)+'">'+art("location","⌖")+'<div class="card-main"><h3>'+E(name(l))+'</h3><div class="stat-line"><span>Zonen <b>'+F(l.zoneCount)+'</b></span><span>Camps <b>'+A(l.camps).length+'</b></span></div><div class="card-bottom"><span>Gebiet ansehen</span><span>↗</span></div></div></article>').join("")+'</div>';
+}
+function findCharmRank(id){for(const c of D("charms"))for(const r of A(c.ranks))if(String(r.id)===String(id))return{charm:c,rank:r};return null}
+function build(){
+ if(!S.build.weapon&&D("weapons").length)S.build.weapon=String(D("weapons")[0].id);
+ const opt=(list,sel,empty)=>'<option value="">'+empty+'</option>'+list.map(x=>'<option value="'+E(x.id)+'" '+(String(x.id)===String(sel)?"selected":"")+'>'+E(name(x))+'</option>').join("");
+ const control=(key,t,list,sel,empty)=>'<label class="build-field"><span>'+t+'</span><select data-build="'+key+'">'+opt(list,sel,empty)+'</select></label>';
+ let fields=control("weapon","Waffe",D("weapons"),S.build.weapon,"Waffe wählen");
+ slots.forEach(k=>fields+=control(k,label(k),D("armor").filter(a=>a.kind===k),S.build[k],"Rüstungsteil wählen"));
+ const charmOpts=[];D("charms").forEach(c=>A(c.ranks).forEach(r=>charmOpts.push({id:r.id,name:r.name||name(r)})));
+ fields+=control("charm","Talisman",charmOpts,S.build.charm,"Keinen Talisman");
+ const equipment=[["weapon",byId(D("weapons"),S.build.weapon)],...slots.map(k=>[k,byId(D("armor"),S.build[k])])],totals={},decoRows=[];
+ function addSkills(list){A(list).forEach(s=>{const n=name(s.skill||s);totals[n]=(totals[n]||0)+(N(s.level)||0)})}
+ equipment.forEach(([key,g])=>{if(!g)return;addSkills(g.skills);A(g.slots).forEach((max,i)=>{const id=key+"-"+i,chosen=S.build.decorations[id]||"",kind=key==="weapon"?"weapon":"armor";const choices=D("decorations").filter(d=>d.kind===kind&&N(d.slot)<=N(max));const deco=byId(D("decorations"),chosen);if(deco)addSkills(deco.skills);decoRows.push('<div class="deco-row"><b>'+E(key==="weapon"?"Waffe":label(key))+'</b><label class="deco-select"><span>Slot '+(i+1)+' · Stufe '+F(max)+'</span><select data-deco="'+id+'"><option value="">Leer lassen</option>'+choices.map(d=>'<option value="'+E(d.id)+'" '+(String(d.id)===String(chosen)?"selected":"")+'>'+E(name(d))+' (S'+F(d.slot)+')</option>').join("")+'</select></label></div>')})});
+ const charm=findCharmRank(S.build.charm);if(charm)addSkills(charm.rank.skills);
+ const weapon=byId(D("weapons"),S.build.weapon);
+ return title("LOADOUT LAB","Build-Planer","Wähle Waffe, fünf Rüstungsslots, Talisman und passende Dekorationen. Skill-Level werden direkt aufsummiert.",1)+
+ '<div class="planner-grid"><section class="planner-panel"><div class="panel-head"><div><div class="eyebrow">01 · AUSRÜSTUNG</div><h2>Dein Loadout</h2></div><span class="panel-mark">WH / 01</span></div><div class="build-fields">'+fields+'</div><div class="panel-subhead"><b>Dekorationen</b><small>Nur passende Slots werden angeboten</small></div><div class="deco-list">'+(decoRows.join("")||'<p class="muted">Wähle zuerst Ausrüstung mit Dekorationsslots.</p>')+'</div><div class="build-actions"><button class="primary-btn" id="saveBuild">Build speichern</button><button class="ghost-btn" id="copyBuild">Link teilen ↗</button><button class="ghost-btn" id="resetBuild">Zurücksetzen</button></div></section><aside class="planner-panel skill-panel"><div class="panel-head"><div><div class="eyebrow">02 · SKILL-SUMME</div><h2>Aktive Skills</h2></div><span class="panel-mark">Σ</span></div><div class="skill-total-list">'+Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="skill-total"><span>'+E(n)+'</span><b>Lv. '+F(v)+'</b></div>').join("")+(Object.keys(totals).length?"":'<p class="muted">Wähle Ausrüstung oder Dekorationen, um Skills zu sehen.</p>')+'</div><div class="build-summary"><b>Ausgewähltes Set</b><p>'+E(name(weapon))+'</p><small>'+slots.map(k=>E(name(byId(D("armor"),S.build[k])))).join(" · ")+'</small></div></aside></div>'+
+ '<section class="content-block"><div class="block-heading"><div><div class="eyebrow">DEINE BUILDS</div><h2>Gespeicherte Loadouts</h2></div><span class="muted small">Nur in diesem Browser</span></div><div class="saved-builds">'+(S.saved.map((b,i)=>'<div class="saved-build"><div><b>'+E(b.name)+'</b><small>'+E(b.summary)+'</small></div><button data-load-build="'+i+'">Laden</button><button data-delete-build="'+i+'">×</button></div>').join("")||'<p class="muted">Noch keine Builds gespeichert.</p>')+'</div></section>';
+}
+function render(){
+ if(!S.ready)return;
+ const pages={home,weapons,armor,build,monsters,items,skills,decorations,charms,missions,locations};
+ $("#app").innerHTML=(pages[S.route]||home)();
+ $("#searchStrip").classList.toggle("hidden",S.route==="build");
+ $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.route===S.route));
+}
+function detail(kind,id){
+ let x=null,h="";
+ if(kind==="weapon"){
+ x=byId(D("weapons"),id);if(!x)return;const d=O(x.damage),c=O(x.crafting),el=O(x.element),st=O(x.status);
+ h='<div class="detail-hero">'+art("weapon",label(x.kind).slice(0,2).toUpperCase())+'<div><div class="eyebrow">WAFFE · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Angriff (Rohwert)",F(d.raw)],["Angriff (Anzeige)",F(d.display)],["Affinität",P(x.affinity)],["Verteidigungsbonus",F(x.defenseBonus)],["Element",el.kind?label(el.kind)+" "+F(el.damage):"–"],["Status",st.kind?label(st.kind)+" "+F(st.damage):"–"]])+
+ (x.sharpness?'<h3>Schärfe</h3>'+sharpness(x.sharpness):"")+(A(x.skills).length?'<h3>Waffen-Skills</h3>'+skillChips(x.skills):"")+
+ '<h3>Waffenbaum</h3><div class="tree-row">'+(O(c.previous).name?"Vorher: "+E(c.previous.name):"Startwaffe")+' → '+(A(c.branches).map(name).map(E).join(" · ")||"Keine weiteren Abzweigungen")+'</div>'+
+ '<h3>Herstellung & Upgrade</h3><div class="two-col"><div><b>Schmieden · '+Z(c.craftingZennyCost)+'</b>'+costs(c.craftingMaterials)+'</div><div><b>Upgrade · '+Z(c.upgradeZennyCost)+'</b>'+costs(c.upgradeMaterials)+'</div></div>'+rawExtras(x,["name","description","id","gameId","kind","rarity","damage","affinity","defenseBonus","elderseal","slots","skills","sharpness","handicraft","crafting","element","status"]);
+ }else if(kind==="armor"){
+ x=byId(D("armor"),id);if(!x)return;const d=O(x.defense),r=O(x.resistances),c=O(x.crafting);
+ h='<div class="detail-hero">'+art("armor",label(x.kind).slice(0,2).toUpperCase())+'<div><div class="eyebrow">RÜSTUNG · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge(label(x.rank),"rank")+' '+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Verteidigung",F(d.base)],["Max. Verteidigung",F(d.max)],["Dekoslots",A(x.slots).join(" · ")||"–"],["Rüstungsset",name(x.armorSet)]])+'<h3>Elementwiderstände</h3><div class="resistance-grid">'+["fire","water","ice","thunder","dragon"].map(k=>'<div><small>'+label(k)+'</small><b class="'+(N(r[k])>0?"positive":N(r[k])<0?"negative":"")+'">'+(N(r[k])>0?"+":"")+F(r[k])+'</b></div>').join("")+'</div><h3>Skills</h3>'+skillChips(x.skills)+'<h3>Herstellung · '+Z(c.zennyCost)+'</h3>'+costs(c.materials);
+ }else if(kind==="monster"){
+ x=byId(D("monsters"),id);if(!x)return;
+ h='<div class="detail-hero">'+art("monster","♜")+'<div><div class="eyebrow">BESTIARIUM · '+E(label(x.species))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||x.features||"")+'</p>'+badge(label(x.kind),"type")+'</div></div>'+statGrid([["Basis-Leben",F(x.baseHealth)],["Gebiete",A(x.locations).map(name).join(", ")||"–"],["Körperteile",A(x.parts).length],["Drop-Einträge",A(x.rewards).length]])+'<h3>Fundgebiete</h3><div class="generic-grid">'+A(x.locations).map(l=>'<div class="generic-card"><b>'+E(name(l))+'</b><small>'+F(l.zoneCount)+' Zonen</small></div>').join("")+'</div>'+
+ '<h3>Hitzones & Körperteile</h3><div class="table-wrap"><table><thead><tr><th>Teil</th><th>Schnitt</th><th>Wucht</th><th>Fernkampf</th><th>Feuer</th><th>Wasser</th><th>Donner</th><th>Eis</th><th>Drache</th></tr></thead><tbody>'+A(x.parts).map(p=>{const m=O(p.multipliers);return'<tr><td>'+E(partLabel(p))+'</td>'+["slash","blunt","pierce","fire","water","thunder","ice","dragon"].map(k=>'<td>'+(N(m[k])===null?"–":Math.round(m[k]*100)+"%")+'</td>').join("")+'</tr>'}).join("")+'</tbody></table></div><h3>Belohnungen & Drops</h3><div class="drop-list">'+A(x.rewards).map(r=>'<div class="drop-item"><div><b>'+E(itemName(r))+'</b><small>'+A(r.conditions).map(c=>label(c.kind)+" · "+label(c.rank)+" · "+F(c.quantity)+"×"+(c.part?" · Teil "+c.part:"")).join("<br>")+'</small></div><div class="chance-stack">'+A(r.conditions).map(c=>'<span>'+P(c.chance)+'</span>').join("")+'</div></div>').join("")+'</div>';
+ }else if(kind==="item"){
+ x=byId(D("items"),id);if(!x)return;const ix=sourceIndex(x.id);
+ h='<div class="detail-hero">'+art(O(x.icon).kind,kindIcon(O(x.icon).kind))+'<div><div class="eyebrow">MATERIAL · SELTENHEIT '+E(x.rarity||"?")+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p></div></div>'+statGrid([["Rarität",F(x.rarity)],["Tragelimit",F(x.carryLimit)],["Verkaufswert",Z(x.value)],["Icon-Typ",label(O(x.icon).kind)]])+'<h3>Woher bekomme ich es?</h3>'+
+ (ix.sources.length?'<div class="drop-list">'+ix.sources.map(s=>'<div class="drop-item"><div><b>'+E(s.name)+'</b><small>'+E(s.loc)+' · '+label(s.condition.kind)+' · '+label(s.condition.rank)+' · Menge '+F(s.condition.quantity)+'</small></div><span class="chance">'+P(s.condition.chance)+'</span></div>').join("")+'</div>':'<p class="muted">Keine Monster- oder Questquelle in den verfügbaren Daten erfasst. Prüfe Beschreibung und Rezept.</p>')+
+ '<h3>Herstellungsrezepte</h3>'+(A(x.recipes).length?A(x.recipes).map(r=>'<div class="recipe-box"><b>Ergebnis: '+F(r.amount)+'×</b><div class="generic-grid">'+A(r.inputs).map(i=>'<div class="generic-card"><b>'+E(name(i))+'</b></div>').join("")+'</div></div>').join(""):'<p class="muted">Kein Rezept hinterlegt.</p>')+
+ '<h3>Wofür wird es benötigt?</h3>'+(ix.crafts.length?'<div class="simple-list">'+ix.crafts.slice(0,120).map(s=>'<div class="simple-row compact"><div class="simple-symbol">'+(s.type==="weapon"?"⚔":s.type==="armor"?"⬡":"◉")+'</div><div class="simple-main"><b>'+E(s.name)+'</b><small>'+label(s.type)+'</small></div></div>').join("")+'</div>':'<p class="muted">Keine Verwendungen in den erfassten Ausrüstungskosten gefunden.</p>');
+ }else if(kind==="skill"){
+ x=byId(D("skills"),id);if(!x)return;h='<div class="eyebrow">SKILL</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p><h3>Level & Effekte</h3>'+A(x.ranks).map(r=>'<div class="skill-rank"><b>Level '+F(r.level)+'</b><span>'+E(r.description||"")+'</span></div>').join("");
+ }else if(kind==="decoration"){
+ x=byId(D("decorations"),id);if(!x)return;h='<div class="eyebrow">DEKORATION</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+statGrid([["Ausrüstung",label(x.kind)],["Slot-Stufe",F(x.slot)],["Rarität",F(x.rarity)]])+'<h3>Skills</h3>'+skillChips(x.skills);
+ }else if(kind==="charm"){
+ x=byId(D("charms"),id);if(!x)return;h='<div class="eyebrow">TALISMAN</div><h2>'+E(name(A(x.ranks)[0]||x))+'</h2><p>'+(x.randomized?"Zufällig generierter Talisman":"Herstellbare Talisman-Linie")+'</p>'+A(x.ranks).map(r=>'<section class="rank-box"><h3>'+E(name(r))+' · Level '+F(r.level)+'</h3><p>'+E(r.description||"")+'</p>'+skillChips(r.skills)+'<b>Materialkosten · '+Z(O(r.crafting).zennyCost)+'</b>'+costs(O(r.crafting).materials)+'</section>').join("");
+ }else if(kind==="mission"){
+ x=byId(D("missions"),id);if(!x)return;const o=O(x.objective),r=O(x.rewards),target=O(O(o.target).monster);
+ h='<div class="eyebrow">MISSION · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+statGrid([["Kapitel",O(x.chapter).major?x.chapter.major+"."+x.chapter.minor:"–"],["Ziel",label(o.kind)],["Gebiet",name(o.location)],["Zenny",Z(r.zenny)],["HR-Punkte",F(r.hunterRankPoints)],["Gildenpunkte",F(r.guildPoints)]])+'<h3>Aufgabe</h3><p>'+E(target.name||label(o.kind))+'</p>'+(A(x.tasks).length?'<h3>Schritte</h3><div class="generic-grid">'+A(x.tasks).map(t=>'<div class="generic-card"><b>'+E(t.label)+'</b></div>').join("")+'</div>':"")+'<h3>Belohnungen</h3>'+A(r.items).map(i=>'<div class="drop-item"><b>'+E(itemName(i))+'</b><span>'+F(i.amount)+'× · '+P(i.chance)+'</span></div>').join("");
+ }else if(kind==="location"){
+ x=byId(D("locations"),id);if(!x)return;h='<div class="eyebrow">GEBIET</div><h2>'+E(name(x))+'</h2>'+statGrid([["Zonen",F(x.zoneCount)],["Camps",A(x.camps).length]])+'<h3>Camps</h3>'+A(x.camps).map(c=>'<div class="drop-item"><div><b>'+E(name(c))+'</b><small>Zone '+F(c.zone)+' · Etage '+F(c.floor)+' · Risiko '+label(c.risk)+'</small></div><span>'+E(c.risk||"")+'</span></div>').join("");
+ }else if(kind==="sets"){
+ h='<div class="eyebrow">RÜSTUNGS-SETS</div><h2>Alle Rüstungssets</h2>'+D("armorSets").map(s=>'<div class="rank-box"><h3>'+E(name(s))+'</h3><p>'+A(s.pieces).map(name).map(E).join(" · ")+'</p><p>Set-Bonus: '+E(name(s.setBonusSkill))+' · Gruppenbonus: '+E(name(s.groupBonusSkill))+'</p></div>').join("");
+ }
+ $("#detailContent").innerHTML=h;const dlg=$("#detailDialog");if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");
+}
+function partLabel(p){const key=p.kind||p.name||p.part;const found=D("partNames").find(x=>x.part===key);return found&&O(found.names)[S.lang]||label(key)}
+function sharpness(s){const keys=["red","orange","yellow","green","blue","white","purple"],total=keys.reduce((n,k)=>n+(N(s[k])||0),0)||1;return '<div class="sharpness-bar">'+keys.map(k=>'<span class="sharp-'+k+'" style="width:'+((N(s[k])||0)/total*100)+'%"></span>').join("")+'</div><small class="muted">'+keys.map(k=>label(k)+": "+F(s[k])).join(" · ")+'</small>'}
+function rawExtras(x,skip){const rest=Object.fromEntries(Object.entries(x).filter(([k,v])=>!skip.includes(k)&&v!=null&&v!==""&&!(Array.isArray(v)&&!v.length)));return Object.keys(rest).length?'<details class="raw-details"><summary>Weitere Spieldaten anzeigen</summary><pre>'+E(JSON.stringify(rest,null,2))+'</pre></details>':""}
+function route(r){S.route=r;S.filter="";S.search="";$("#globalSearch").value="";render()}
+function loadSaved(){try{S.saved=JSON.parse(localStorage.getItem("whh-builds")||"[]")}catch(_){S.saved=[]}}
+function sharedBuild(){const p=new URLSearchParams(location.search).get("build");if(p)try{S.build=JSON.parse(decodeURIComponent(p))}catch(_){}}
+function bind(){
+ $("#mainNav").addEventListener("click",e=>{const b=e.target.closest("[data-route]");if(b)route(b.dataset.route)});
+ document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");if(g){route(g.dataset.go);return}
+  const typ=e.target.closest("[data-type]");if(typ){S.route="weapons";S.filter=typ.dataset.type;render();return}
+  const op=e.target.closest("[data-open]");if(op){detail(op.dataset.open,op.dataset.id);return}
+  const ld=e.target.closest("[data-load-build]");if(ld){S.build=JSON.parse(JSON.stringify(S.saved[Number(ld.dataset.loadBuild)].build));route("build");return}
+  const del=e.target.closest("[data-delete-build]");if(del){S.saved.splice(Number(del.dataset.deleteBuild),1);localStorage.setItem("whh-builds",JSON.stringify(S.saved));render()}
+ });
+ $("#globalSearch").addEventListener("input",e=>{S.search=e.target.value;render()});
+ $("#globalSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){S.search="";e.target.value="";render()}});
+ document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){e.preventDefault();$("#globalSearch").focus()}});
+ $("#languageToggle").addEventListener("click",async()=>{S.lang=S.lang==="de"?"en":"de";$("#languageToggle").textContent=S.lang.toUpperCase();await load()});
+ $("#app").addEventListener("change",e=>{
+  const t=e.target;
+  if(["weaponType","armorType","monsterKind"].includes(t.id)){S.filter=t.value;render()} if(t.id==="armorRank"){S.armorRank=t.value;render()}
+  if(t.id==="weaponSort"){const sel=t.value;const list=D("weapons").filter(w=>(!S.filter||w.kind===S.filter)&&(!S.search||JSON.stringify(w).toLowerCase().includes(S.search.toLowerCase())));if(sel==="damage")list.sort((a,b)=>(N(O(b.damage).raw)||0)-(N(O(a.damage).raw)||0));if(sel==="rarity")list.sort((a,b)=>(N(b.rarity)||0)-(N(a.rarity)||0));if(sel==="name")list.sort((a,b)=>name(a).localeCompare(name(b)));const grid=$("#app .card-grid");if(grid)grid.innerHTML=list.map(weaponCard).join("")}
+  if(t.dataset.build){S.build[t.dataset.build]=t.value;render()}
+  if(t.dataset.deco){S.build.decorations[t.dataset.deco]=t.value;render()}
+ });
+ $("#app").addEventListener("click",e=>{
+  if(e.target.id==="saveBuild"){const n=prompt("Name für diesen Build:","Mein Wilds Build");if(n){const w=byId(D("weapons"),S.build.weapon);S.saved.unshift({name:n,summary:name(w),build:JSON.parse(JSON.stringify(S.build))});localStorage.setItem("whh-builds",JSON.stringify(S.saved));render()}}
+  if(e.target.id==="copyBuild"){const u=new URL(location.href);u.searchParams.set("build",encodeURIComponent(JSON.stringify(S.build)));navigator.clipboard.writeText(u.href).then(()=>alert("Build-Link kopiert.")).catch(()=>prompt("Build-Link kopieren:",u.href))}
+  if(e.target.id==="resetBuild"){S.build={weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}};render()}
+ });
+}
+document.addEventListener("DOMContentLoaded",async()=>{loadSaved();sharedBuild();bind();await load()});
+})();

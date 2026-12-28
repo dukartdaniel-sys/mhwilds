@@ -23,9 +23,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Restore original website assets
+      - name: Restore original weapon-class illustrations
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: \${{ github.token }}
         run: |
           mkdir -p /tmp/base-site
           curl -fsSL --retry 3 https://api.github.com/repos/dukartdaniel-sys/mhwilds/git/blobs/3355a5b67c20411274a7e0c8ad1086bb068073bc \
@@ -33,21 +33,14 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" \
             | jq -r .content | base64 -d > /tmp/hunter-hub-base.zip
           unzip -q /tmp/hunter-hub-base.zip -d /tmp/base-site
-          cp -a /tmp/base-site/wilds-hunter-hub/. .
+          cp -a /tmp/base-site/wilds-hunter-hub/assets ./assets
 
-      - name: Install redesigned Hunter Hub v2 source
+      - name: Validate source
         run: |
-          cat .github/build/part-*.txt > /tmp/hunter-hub-overrides.b64
-          base64 -d /tmp/hunter-hub-overrides.b64 > /tmp/hunter-hub-overrides.tar.xz
-          tar -tJf /tmp/hunter-hub-overrides.tar.xz
-          tar -xJf /tmp/hunter-hub-overrides.tar.xz -C .
-
-      - name: Validate website source
-        run: |
-          test -f index.html
-          test -f app.js
-          test -f styles.css
-          test -d assets/weapons
+          test -s index.html
+          test -s app.js
+          test -s styles.css
+          test -d assets
 
       - name: Download complete game database for German and English
         shell: bash
@@ -63,41 +56,27 @@ jobs:
             local endpoint="$2"
             local filename="$3"
             local output="data/$locale/$filename"
-            local page_file
-            local merged_file
-            local offset=0
-            local count=0
+            local page_file merged_file offset=0 count=0
             mkdir -p "data/$locale"
             page_file="$(mktemp)"
             merged_file="$(mktemp)"
             printf '[]\n' > "$output"
-
             while [ "$offset" -lt 50000 ]; do
               local extra=""
-              if [ "$endpoint" = "monsters" ]; then
-                extra="&includeSmallMonsters=true"
-              fi
+              if [ "$endpoint" = "monsters" ]; then extra="&includeSmallMonsters=true"; fi
               local url="https://wilds.mhdb.io/$locale/$endpoint?limit=$limit&offset=$offset$extra"
               echo "Fetching $locale/$endpoint offset=$offset"
               curl -fsSL --retry 3 --retry-delay 2 "$url" -o "$page_file"
               jq -e 'type == "array"' "$page_file" >/dev/null
               count="$(jq 'length' "$page_file")"
-              if [ "$count" -eq 0 ]; then
-                break
-              fi
+              if [ "$count" -eq 0 ]; then break; fi
               jq -s '.[0] + .[1]' "$output" "$page_file" > "$merged_file"
               mv "$merged_file" "$output"
               offset=$((offset + count))
-              if [ "$count" -lt "$limit" ]; then
-                break
-              fi
+              if [ "$count" -lt "$limit" ]; then break; fi
               sleep 0.15
             done
-
-            if [ "$offset" -ge 50000 ]; then
-              echo "Safety stop reached while downloading $locale/$endpoint" >&2
-              exit 1
-            fi
+            if [ "$offset" -ge 50000 ]; then echo "Safety stop reached: $locale/$endpoint" >&2; exit 1; fi
             jq -e 'type == "array"' "$output" >/dev/null
             echo "Saved $locale/$filename: $(jq 'length' "$output") records"
             rm -f "$page_file" "$merged_file"
@@ -117,13 +96,13 @@ jobs:
             fetch_list "$locale" "motion-values" "motion-values.json"
             fetch_list "$locale" "ailments" "ailments.json"
 
-            jq -n \
-              --arg locale "$locale" \
-              --arg version "$api_timestamp" \
-              --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-              --arg source "https://wilds.mhdb.io/$locale" \
-              '{locale:$locale, version:$version, generatedAt:$generatedAt, source:$source}' \
-              > "data/$locale/metadata.json"
+            curl -fsSL --retry 3 \
+              "https://raw.githubusercontent.com/LartTyler/mhdb-wilds-data/main/output/merged/PartNames.json" \
+              -o "data/$locale/part-names.json"
+            jq -e 'type == "array"' "data/$locale/part-names.json" >/dev/null
+
+            jq -n --arg locale "$locale" --arg version "$api_timestamp" --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg source "https://wilds.mhdb.io/$locale" \
+              '{locale:$locale, version:$version, generatedAt:$generatedAt, source:$source}' > "data/$locale/metadata.json"
           done
 
       - name: Assemble Pages website
@@ -137,7 +116,9 @@ jobs:
           test -s _site/data/de/weapons.json
           test -s _site/data/en/weapons.json
           echo "German weapons: $(jq 'length' _site/data/de/weapons.json)"
-          echo "English weapons: $(jq 'length' _site/data/en/weapons.json)"
+          echo "German armor: $(jq 'length' _site/data/de/armor.json)"
+          echo "German monsters: $(jq 'length' _site/data/de/monsters.json)"
+          echo "German items: $(jq 'length' _site/data/de/items.json)"
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -150,7 +131,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: \${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
     steps:
