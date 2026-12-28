@@ -23,6 +23,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Extract website source archive
+        run: |
+          unzip -q wilds-hunter-hub.zip -d website-source
+          cp -a website-source/wilds-hunter-hub/. .
+
       - name: Validate website source
         run: |
           test -f index.html
