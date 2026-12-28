@@ -200,6 +200,40 @@ def attach_armor(source):
     return counts
 
 
+def attach_armor_sets(source):
+    by_name = defaultdict(list)
+    for record in source.values():
+        if not record.get("images"):
+            continue
+        for locale in ("en", "de"):
+            set_name = record.get("nameLocales", {}).get(locale, "")
+            if set_name:
+                by_name[norm(set_name)].append(record)
+    counts = {}
+    for locale in ("en", "de"):
+        path = Path(f"data/{locale}/armor-sets.json")
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        matched = 0
+        for armor_set in rows:
+            candidates = by_name.get(norm(armor_set.get("name", "")), [])
+            candidates = candidates if len(candidates) == 1 else []
+            if candidates:
+                images = candidates[0].get("images", [])
+                if images:
+                    armor_set["imageUrl"] = images[0]
+                    armor_set["pieceImageUrls"] = images[:5]
+                    matched += 1
+            else:
+                armor_set.pop("imageUrl", None)
+                armor_set.pop("pieceImageUrls", None)
+        path.write_text(
+            json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+        counts[locale] = {"matched": matched, "total": len(rows)}
+    return counts
+
+
 WIKI_ICON_FILES = [
     "MHWA-Ajarakan Icon.webp", "MHWA-Alpha Doshaguma Icon.webp",
     "MHWA-Arkveld Icon.webp", "MHWA-Balahara Icon.webp",
@@ -305,6 +339,7 @@ def main():
         "source": "Kiranico Monster Hunter Wilds catalog list pages",
         "items": attach_simple("items", items),
         "armor": attach_armor(armor),
+        "armorSets": attach_armor_sets(armor),
         "monsters": fetch_wiki_monster_icons(),
         "catalogRecords": {
             "items": len(items),

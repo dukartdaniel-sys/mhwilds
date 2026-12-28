@@ -245,7 +245,7 @@ function bind(){
  document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){route(g.dataset.go);return}
   const typ=e.target.closest("[data-type]");if(typ){S.route="weapons";S.filter=typ.dataset.type;render();return}
-  const farm=e.target.closest("[data-farm-material]");if(farm){const id=farm.dataset.farmMaterial;const item=byId(D("items"),id);S.gatherMaterial=name(item)||farm.dataset.farmName;S.gatherQuery="";S.gatherRegion="all";S.gatherKind="all";const dlg=$("#detailDialog");if(dlg.open)dlg.close();route("gathering");return}
+  const farm=e.target.closest("[data-farm-material]");if(farm){const id=farm.dataset.farmMaterial;const item=byId(D("items"),id);S.gatherMaterial=item?name(item):farm.dataset.farmName;S.gatherQuery="";S.gatherRegion="all";S.gatherKind="all";const dlg=$("#detailDialog");if(dlg.open)dlg.close();route("gathering");return}
   const clearFarm=e.target.closest("[data-clear-farm]");if(clearFarm){S.gatherMaterial="";render();return}
   const op=e.target.closest("[data-open]");if(op){detail(op.dataset.open,op.dataset.id);return}
   const ld=e.target.closest("[data-load-build]");if(ld){S.build=JSON.parse(JSON.stringify(S.saved[Number(ld.dataset.loadBuild)].build));route("build");return}
