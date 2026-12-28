@@ -9,12 +9,10 @@ const L={ "great-sword":"Großschwert","long-sword":"Langschwert","sword-shield"
 const label=v=>S.lang==="en"?String(v||"Unknown").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()):(L[String(v||"")]||String(v||"Nicht hinterlegt").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
 const files={gathering:"gathering-spots.json",weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",armorSets:"armor-sets.json",skills:"skills.json",decorations:"decorations.json",items:"items.json",locations:"locations.json",missions:"missions.json",charms:"charms.json",motionValues:"motion-values.json",ailments:"ailments.json",partNames:"part-names.json",metadata:"metadata.json"};
 const types=["great-sword","long-sword","sword-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
-const S={lang:"de",weaponsEn:[],route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
+const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
-const weaponSlug=w=>{const en=S.weaponsEn.find(x=>String(x.id)===String(w.id));const n=(en&&en.name)||w.name||"";return String(n).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")};
-const weaponImage=w=>{const slug=weaponSlug(w);return slug?"https://cdn.kiranico.net/file/kiranico/weapons/"+slug+".webp":""};
 const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';
-const weaponArt=(kind,w)=>'<div class="item-art art-weapon">'+(w?'<img class="weapon-thumb" src="'+E(weaponImage(w))+'" alt="'+E(name(w))+'" loading="lazy" onerror="this.remove()">':'')+'<svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
+const weaponArt=(kind,w)=>'<div class="item-art art-weapon">'+(w&&w.imageUrl?'<img class="weapon-thumb" src="'+E(w.imageUrl)+'" alt="'+E(name(w))+'" loading="lazy" decoding="async" onerror="this.remove()">':'')+'<svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
 const itemName=c=>name(O(c).item||c);
 const costs=list=>A(list).map(c=>'<div class="cost-row"><span class="cost-name">'+E(itemName(c))+'</span><b>× '+F(c.quantity)+'</b></div>').join("")||'<p class="muted">Keine Materialkosten hinterlegt.</p>';
 const statGrid=list=>'<div class="detail-stats">'+list.map(x=>'<div><small>'+E(x[0])+'</small><b>'+E(x[1])+'</b></div>').join("")+'</div>';
@@ -24,7 +22,7 @@ const searchFilter=(arr)=>A(arr).filter(x=>!S.search||JSON.stringify(x).toLowerC
 function title(k,t,d,n){return '<div class="section-head"><div><div class="eyebrow">'+E(k)+'</div><h1>'+E(t)+'</h1><p>'+E(d)+'</p></div><div class="count-box"><b>'+F(n)+'</b><small>Einträge</small></div></div>'}
 async function load(){
  const rows=await Promise.all(Object.entries(files).map(async([k,f])=>{try{const url=k==="gathering"?"./data/gathering-spots.json":"./data/"+S.lang+"/"+f;const r=await fetch(url+"?v="+S.lang,{cache:"no-cache"});if(!r.ok)throw 0;return[k,await r.json()]}catch(_){return[k,k==="metadata"?{}:[]]}}));
- S.data=Object.fromEntries(rows);try{const er=await fetch("./data/en/weapons.json?v=en",{cache:"no-cache"});S.weaponsEn=er.ok?await er.json():[]}catch(_){S.weaponsEn=[]}S.ready=true;buildItemIndex();
+ S.data=Object.fromEntries(rows);S.ready=true;buildItemIndex();
  const m=O(S.data.metadata);$("#dataStatus").textContent=D("weapons").length?"Datenbank online":"Datenquelle nicht erreichbar";
  $("#lastUpdated").textContent=m.generatedAt?"Aktualisiert "+new Date(m.generatedAt).toLocaleString(S.lang==="de"?"de-DE":"en-GB"):"Datenstand unbekannt";
  render();

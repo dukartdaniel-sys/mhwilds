@@ -30,6 +30,7 @@ jobs:
           test -s app.js
           test -s styles.css
           test -d assets
+          test -s scripts/attach_weapon_images.py
 
       - name: Download complete game database for German and English
         shell: bash
@@ -93,6 +94,16 @@ jobs:
             jq -n --arg locale "$locale" --arg version "$api_timestamp" --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg source "https://wilds.mhdb.io/$locale" \
               '{locale:$locale, version:$version, generatedAt:$generatedAt, source:$source}' > "data/$locale/metadata.json"
           done
+
+      - name: Match official weapon thumbnails from Kiranico
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 2 \
+            -A "Mozilla/5.0 (compatible; WildsHunterHub/1.0)" \
+            "https://mhwilds.kiranico.com/de/data/weapons" \
+            -o /tmp/kiranico-weapons.html
+          python3 scripts/attach_weapon_images.py /tmp/kiranico-weapons.html
 
       - name: Assemble Pages website
         run: |

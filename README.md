@@ -2,10 +2,23 @@
 
 A non-commercial Monster Hunter Wilds fan database and loadout planner, published with GitHub Pages.
 
-Includes all 14 weapon classes, weapons, armor pieces and sets, build planner, decorations, charms, skills, monsters, hitzones, drops, items, crafting recipes, missions, and locations. German and English data are refreshed by GitHub Actions once per day and on demand.
+## Included
 
-Primary data source: [Monster Hunter Wilds API by MHDB](https://docs.wilds.mhdb.io/).
+- All 14 weapon classes and the weapon database, with attack, affinity, elements/status, slots, weapon-specific features, trees, and crafting costs where the source provides them.
+- Armor pieces and sets, set/group bonuses, skills, decorations, and charms.
+- Large and small monsters, weaknesses, parts/hitzones, wounds, and reward conditions.
+- Items/materials, crafting recipes, missions, locations, and a regional gathering reference.
+- German and English interface data.
+- Browser-local saved builds and shareable build links.
 
-The upstream API documents that Ailments and Motion Values are currently unpopulated. Individual equipment renders are not exposed by the documented API. The site uses the existing weapon-class illustrations and neutral, custom category art where per-item artwork is unavailable; it does not invent images, values, or drop rates.
+## Data and image sources
 
-Unofficial fan-made reference, not affiliated with or endorsed by Capcom. Original site code is MIT-licensed; API data and game-related material remain subject to their respective rights and terms.
+- Main game data: [MHDB Wilds API](https://docs.wilds.mhdb.io/), downloaded daily and on each deployment.
+- Weapon thumbnails: the image URLs are read directly from the embedded weapon-list data on [Kiranico's Monster Hunter Wilds database](https://mhwilds.kiranico.com/de/data/weapons). The build matches the real image URLs to the MHDB weapon records by weapon name and weapon class. It does not construct image filenames from names.
+- Resource areas: regional gathering-area references are compiled from the linked gathering guides; they are not exact GPS/game-map coordinates.
+
+The image-matching step reports how many weapons received a real thumbnail. If the Kiranico page changes or too few images can be matched, the build fails rather than silently publishing guessed image paths. Weapons without an available upstream image keep the original class illustration.
+
+The documented MHDB API currently leaves Ailments and Motion Values unpopulated. Missing values are shown as unavailable rather than estimated. Kiranico's image usage terms are separate from this project's MIT-licensed original code; image availability does not imply a general reuse license.
+
+Unofficial fan-made reference, not affiliated with or endorsed by Capcom. All game names and game-related assets remain the property of their respective rights holders.
