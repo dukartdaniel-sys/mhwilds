@@ -127,6 +127,19 @@ jobs:
             done
           done
           python3 scripts/attach_catalog_images.py
+          echo "Checking Monster Hunter Wilds equipment and talisman icons:"
+          for icon in \
+            "MHWilds-Helmet_Icon_Rare_1.png" \
+            "MHWilds-Chestplate_Icon_Rare_1.png" \
+            "MHWilds-Armguards_Icon_Rare_1.png" \
+            "MHWilds-Waist_Icon_Rare_1.png" \
+            "MHWilds-Leggings_Icon_Rare_1.png" \
+            "MHWilds-Talisman_Icon_Rare_1.png"; do
+            curl -fsSL --retry 2 --max-time 30 \
+              -A "Mozilla/5.0 (compatible; WildsHunterHub/1.0)" \
+              "https://monsterhunterwiki.org/wiki/Special:Redirect/file/$icon" -o /dev/null
+            echo "Verified game icon: $icon"
+          done
           echo "Catalog image mapping summary:"
           cat data/catalog-images-metadata.json
           echo "German armor image coverage: $(jq -r '.armor.de.matched // 0' data/catalog-images-metadata.json)"

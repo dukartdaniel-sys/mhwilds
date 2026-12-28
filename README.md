@@ -15,13 +15,15 @@ A non-commercial Monster Hunter Wilds fan database and loadout planner, publishe
 
 - Main game data: [MHDB Wilds API](https://docs.wilds.mhdb.io/), downloaded daily and on each deployment.
 - Individual weapon thumbnails: the image URLs are read directly from the embedded weapon-list data on [Kiranico's Monster Hunter Wilds database](https://mhwilds.kiranico.com/de/data/weapons). The build matches the real image URLs to the MHDB weapon records by weapon name and weapon class. It does not construct image filenames from names.
-- Item and armor thumbnails: matched from the localized Kiranico item and armor-series catalogs.
+- Item and individual armor thumbnails: matched from the localized Kiranico catalogs.
+- Armor pieces without an individual render use the corresponding Monster Hunter Wilds in-game equipment icon (helmet, chestplate, armguards, waist, or leggings), from Monster Hunter Wiki under CC BY-SA 4.0.
+- Talismans use the shared Monster Hunter Wilds in-game Talisman equipment icon from Monster Hunter Wiki under CC BY-SA 4.0. Wilds uses one equipment-type icon rather than a unique render for every charm name.
 - Monster portraits: matched from Monster Hunter Wiki's Wilds monster icon category, with per-record source links and CC BY-SA 4.0 attribution.
 - Resource areas: regional gathering-area references are compiled from the linked gathering guides; they are not exact GPS/game-map coordinates.
 
 The image-matching step reports how many weapons received a real thumbnail. If the Kiranico page changes or too few images can be matched, the build fails rather than silently publishing guessed image paths. Weapons without an available upstream image keep the original class illustration.
 
-Kiranico item and armor artwork remains subject to Kiranico's terms. Monster icon images are attributed to Monster Hunter Wiki under CC BY-SA 4.0; each mapped monster record stores its source page and license. These are game-derived fan-wiki images, not Capcom-hosted CDN assets.
+Kiranico item and individual armor artwork remains subject to Kiranico's terms. Armor-slot and Talisman icons, as well as monster icon images, are attributed to Monster Hunter Wiki under CC BY-SA 4.0; generated records store source and license metadata. These are game-derived fan-wiki images, not Capcom-hosted CDN assets.
 
 The documented MHDB API currently leaves Ailments and Motion Values unpopulated. Missing values are shown as unavailable rather than estimated. Kiranico's image usage terms are separate from this project's MIT-licensed original code; image availability does not imply a general reuse license.
 

@@ -35,23 +35,30 @@ def first_srcset(value):
 
 
 class CatalogParser(HTMLParser):
+    """Extract actual catalog thumbnails, including anchors spanning table rows."""
     def __init__(self, section, locale):
         super().__init__(convert_charrefs=True)
         self.section = section
         self.locale = locale
         self.records = {}
         self.anchor = None
-        self.row_slug = None
-        self.row_images = []
+        self.current_slug = None
 
     def record(self, slug):
         return self.records.setdefault(slug, {"nameLocales": {}, "imageUrl": "", "images": []})
 
+    def add_armor_image(self, value):
+        if self.section != "armor-series" or not self.current_slug:
+            return
+        src = image_url(value)
+        if not src:
+            return
+        images = self.record(self.current_slug)["images"]
+        if src not in images:
+            images.append(src)
+
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "tr":
-            self.row_slug = None
-            self.row_images = []
         if tag == "a":
             href = attrs.get("href", "")
             match = re.search(r"/data/" + re.escape(self.section) + r"/([a-z0-9-]+)(?:$|[?#])", href)
@@ -59,32 +66,20 @@ class CatalogParser(HTMLParser):
                 slug = match.group(1)
                 self.record(slug)
                 self.anchor = {"slug": slug, "text": []}
-                if self.section == "armor-series" and self.row_slug is None:
-                    self.row_slug = slug
-        if tag in ("img", "image"):
-            src = (
-                attrs.get("src")
-                or attrs.get("data-src")
-                or attrs.get("data-lazy-src")
-                or first_srcset(attrs.get("srcset"))
-            )
-            src = image_url(src)
-            if not src:
-                return
-            if self.anchor:
-                rec = self.record(self.anchor["slug"])
                 if self.section == "armor-series":
-                    if src not in self.row_images:
-                        self.row_images.append(src)
-                elif not rec.get("imageUrl"):
-                    rec["imageUrl"] = src
-            elif self.section == "armor-series" and self.row_slug:
-                if src not in self.row_images:
-                    self.row_images.append(src)
-            elif self.row_slug:
-                rec = self.record(self.row_slug)
-                if not rec.get("imageUrl"):
-                    rec["imageUrl"] = src
+                    self.current_slug = slug
+            elif self.section == "armor-series" and ("/tex_thumbnail/" in href or re.search(r"\.(?:webp|png|jpe?g)(?:$|[?#])", href, re.I)):
+                self.add_armor_image(href)
+        if tag in ("img", "image"):
+            src = attrs.get("src") or attrs.get("data-src") or attrs.get("data-lazy-src") or first_srcset(attrs.get("srcset"))
+            if self.section == "armor-series":
+                self.add_armor_image(src)
+            else:
+                src = image_url(src)
+                if src and self.anchor:
+                    rec = self.record(self.anchor["slug"])
+                    if not rec.get("imageUrl"):
+                        rec["imageUrl"] = src
 
     def handle_data(self, data):
         if self.anchor and data.strip():
@@ -97,13 +92,6 @@ class CatalogParser(HTMLParser):
                 rec = self.record(self.anchor["slug"])
                 rec["nameLocales"][self.locale] = re.sub(r"\s+", " ", text)
             self.anchor = None
-        elif tag == "tr" and self.section == "armor-series":
-            if self.row_slug and self.row_images:
-                rec = self.record(self.row_slug)
-                if len(self.row_images) >= 5 or len(rec.get("images", [])) < len(self.row_images):
-                    rec["images"] = self.row_images[:10]
-            self.row_slug = None
-            self.row_images = []
 
 
 def parse_catalog(path, section, locale):
@@ -166,37 +154,77 @@ def attach_simple(section, source):
     return counts
 
 
+SLOT_ICON_FILES = {
+    "head": "MHWilds-Helmet Icon Rare 1.png",
+    "chest": "MHWilds-Chestplate Icon Rare 1.png",
+    "arms": "MHWilds-Armguards Icon Rare 1.png",
+    "waist": "MHWilds-Waist Icon Rare 1.png",
+    "legs": "MHWilds-Leggings Icon Rare 1.png",
+}
+TALISMAN_ICON_FILE = "MHWilds-Talisman Icon Rare 1.png"
+
+
+def wiki_file_url(filename):
+    return "https://monsterhunterwiki.org/wiki/Special:Redirect/file/" + quote(
+        str(filename).replace(" ", "_")
+    )
+
+
+def armor_set_key(value):
+    return re.sub(r"\s+set$", "", norm(value)).strip()
+
+
 def attach_armor(source):
     by_name = defaultdict(list)
     for record in source.values():
         if not record.get("images"):
             continue
         for locale in ("en", "de"):
-            name = record.get("nameLocales", {}).get(locale, "")
-            if name:
-                by_name[norm(name)].append(record)
+            display_name = record.get("nameLocales", {}).get(locale, "")
+            if display_name:
+                by_name[armor_set_key(display_name)].append(record)
     counts = {}
     for locale in ("en", "de"):
         path = Path(f"data/{locale}/armor.json")
         rows = json.loads(path.read_text(encoding="utf-8"))
         matched = 0
+        fallback = 0
         for armor in rows:
+            armor.pop("imageIsSlotIcon", None)
+            armor.pop("imageSourceUrl", None)
+            armor.pop("imageLicense", None)
             set_name = armor.get("armorSet", {}).get("name", "")
-            candidates = by_name.get(norm(set_name), [])
+            candidates = by_name.get(armor_set_key(set_name), [])
             candidates = candidates if len(candidates) == 1 else []
+            image = ""
             if candidates:
                 images = candidates[0].get("images", [])
                 slot = KINDS.get(armor.get("kind"))
                 if slot is not None and slot < len(images):
-                    armor["imageUrl"] = images[slot]
+                    image = images[slot]
+                    armor["imageSourceUrl"] = "https://mhwilds.kiranico.com/data/armor-series"
                     matched += 1
-                    continue
-            armor.pop("imageUrl", None)
+            if image:
+                armor["imageUrl"] = image
+            else:
+                slot_icon = SLOT_ICON_FILES.get(armor.get("kind"))
+                if slot_icon:
+                    armor["imageUrl"] = wiki_file_url(slot_icon)
+                    armor["imageSourceUrl"] = "https://monsterhunterwiki.org/wiki/MHWilds/Armor"
+                    armor["imageLicense"] = "CC-BY-SA-4.0"
+                    armor["imageIsSlotIcon"] = True
+                    fallback += 1
+                else:
+                    armor.pop("imageUrl", None)
         path.write_text(
             json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + "\n",
             encoding="utf-8",
         )
-        counts[locale] = {"matched": matched, "total": len(rows)}
+        counts[locale] = {
+            "individualImages": matched,
+            "slotIconFallbacks": fallback,
+            "total": len(rows),
+        }
     return counts
 
 
@@ -208,30 +236,75 @@ def attach_armor_sets(source):
         for locale in ("en", "de"):
             set_name = record.get("nameLocales", {}).get(locale, "")
             if set_name:
-                by_name[norm(set_name)].append(record)
+                by_name[armor_set_key(set_name)].append(record)
     counts = {}
     for locale in ("en", "de"):
         path = Path(f"data/{locale}/armor-sets.json")
         rows = json.loads(path.read_text(encoding="utf-8"))
+        armor_rows = json.loads(Path(f"data/{locale}/armor.json").read_text(encoding="utf-8"))
         matched = 0
+        fallback = 0
         for armor_set in rows:
-            candidates = by_name.get(norm(armor_set.get("name", "")), [])
+            armor_set.pop("pieceImageUrls", None)
+            candidates = by_name.get(armor_set_key(armor_set.get("name", "")), [])
             candidates = candidates if len(candidates) == 1 else []
             if candidates:
                 images = candidates[0].get("images", [])
                 if images:
                     armor_set["imageUrl"] = images[0]
                     armor_set["pieceImageUrls"] = images[:5]
+                    armor_set["imageSourceUrl"] = "https://mhwilds.kiranico.com/data/armor-series"
                     matched += 1
-            else:
-                armor_set.pop("imageUrl", None)
-                armor_set.pop("pieceImageUrls", None)
+            if not armor_set.get("imageUrl"):
+                set_key = armor_set_key(armor_set.get("name", ""))
+                piece = next(
+                    (
+                        row for row in armor_rows
+                        if armor_set_key(row.get("armorSet", {}).get("name", "")) == set_key
+                    ),
+                    None,
+                )
+                if piece and piece.get("imageUrl"):
+                    armor_set["imageUrl"] = piece["imageUrl"]
+                    armor_set["imageSourceUrl"] = piece.get("imageSourceUrl", "")
+                    if piece.get("imageLicense"):
+                        armor_set["imageLicense"] = piece["imageLicense"]
+                    if piece.get("imageIsSlotIcon"):
+                        armor_set["imageIsSlotIcon"] = True
+                    fallback += 1
         path.write_text(
             json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + "\n",
             encoding="utf-8",
         )
-        counts[locale] = {"matched": matched, "total": len(rows)}
+        counts[locale] = {
+            "individualImages": matched,
+            "fallbackImages": fallback,
+            "total": len(rows),
+        }
     return counts
+
+
+def attach_charms():
+    """Use the game UI talisman icon; Wilds does not provide unique renders per charm."""
+    image = wiki_file_url(TALISMAN_ICON_FILE)
+    totals = {}
+    for locale in ("en", "de"):
+        path = Path(f"data/{locale}/charms.json")
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        for charm in rows:
+            charm["imageUrl"] = image
+            charm["imageSourceUrl"] = "https://monsterhunterwiki.org/wiki/MHWilds/Talismans"
+            charm["imageLicense"] = "CC-BY-SA-4.0"
+        path.write_text(
+            json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+        totals[locale] = {"matched": len(rows), "total": len(rows)}
+    return {
+        "source": "Monster Hunter Wiki in-game Talisman equipment icon",
+        "license": "CC-BY-SA-4.0",
+        "locales": totals,
+    }
 
 
 WIKI_ICON_FILES = [
@@ -340,6 +413,7 @@ def main():
         "items": attach_simple("items", items),
         "armor": attach_armor(armor),
         "armorSets": attach_armor_sets(armor),
+        "charms": attach_charms(),
         "monsters": fetch_wiki_monster_icons(),
         "catalogRecords": {
             "items": len(items),
@@ -347,7 +421,9 @@ def main():
         },
         "attribution": {
             "monsterImages": "Monster Hunter Wiki, CC BY-SA 4.0",
-            "itemAndArmorImages": "Kiranico; see source website terms",
+            "itemImages": "Kiranico; see source website terms",
+            "individualArmorImages": "Kiranico; see source website terms",
+            "armorSlotAndTalismanIcons": "Monster Hunter Wiki, CC BY-SA 4.0",
         },
     }
     Path("data/catalog-images-metadata.json").write_text(
