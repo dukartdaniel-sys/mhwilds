@@ -130,7 +130,10 @@ jobs:
           echo "Monster Hunter Wilds armor and talisman UI icons are hotlinked from Monster Hunter Wiki."
           echo "Catalog image mapping summary:"
           cat data/catalog-images-metadata.json
-          echo "German armor image coverage: $(jq -r '.armor.de.matched // 0' data/catalog-images-metadata.json)"
+          echo "German armor individual images: $(jq -r '.armor.de.individualImages // 0' data/catalog-images-metadata.json)"
+          echo "German armor fallback images: $(jq -r '.armor.de.fallbackImages // 0' data/catalog-images-metadata.json)"
+          echo "German armor-set individual images: $(jq -r '.armorSets.de.individualImages // 0' data/catalog-images-metadata.json)"
+          echo "German armor-set fallback images: $(jq -r '.armorSets.de.fallbackImages // 0' data/catalog-images-metadata.json)"
           echo "German monster image coverage: $(jq -r '.monsters.locales.de.matched // 0' data/catalog-images-metadata.json)"
           echo "German item image coverage: $(jq -r '.items.de.matched // 0' data/catalog-images-metadata.json)"
           item_url="$(jq -r '[.[] | select(.imageUrl != null)][0].imageUrl // empty' data/de/items.json)"
