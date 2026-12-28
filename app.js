@@ -9,10 +9,12 @@ const L={ "great-sword":"Großschwert","long-sword":"Langschwert","sword-shield"
 const label=v=>S.lang==="en"?String(v||"Unknown").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()):(L[String(v||"")]||String(v||"Nicht hinterlegt").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
 const files={gathering:"gathering-spots.json",weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",armorSets:"armor-sets.json",skills:"skills.json",decorations:"decorations.json",items:"items.json",locations:"locations.json",missions:"missions.json",charms:"charms.json",motionValues:"motion-values.json",ailments:"ailments.json",partNames:"part-names.json",metadata:"metadata.json"};
 const types=["great-sword","long-sword","sword-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
-const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
+const S={lang:"de",weaponsEn:[],route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
+const weaponSlug=w=>{const en=S.weaponsEn.find(x=>String(x.id)===String(w.id));const n=(en&&en.name)||w.name||"";return String(n).normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")};
+const weaponImage=w=>{const slug=weaponSlug(w);return slug?"https://cdn.kiranico.net/file/kiranico/mhrise-web/images/weapons/"+slug+".webp":""};
 const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';
-const weaponArt=kind=>'<div class="item-art art-weapon"><svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
+const weaponArt=(kind,w)=>'<div class="item-art art-weapon">'+(w?'<img class="weapon-thumb" src="'+E(weaponImage(w))+'" alt="'+E(name(w))+'" loading="lazy" onerror="if(!this.dataset.fallback){this.dataset.fallback="1";this.src=this.src.replace(/\\.webp$/, ".png")}else{this.remove()}">':'')+'<svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
 const itemName=c=>name(O(c).item||c);
 const costs=list=>A(list).map(c=>'<div class="cost-row"><span class="cost-name">'+E(itemName(c))+'</span><b>× '+F(c.quantity)+'</b></div>').join("")||'<p class="muted">Keine Materialkosten hinterlegt.</p>';
 const statGrid=list=>'<div class="detail-stats">'+list.map(x=>'<div><small>'+E(x[0])+'</small><b>'+E(x[1])+'</b></div>').join("")+'</div>';
@@ -22,7 +24,7 @@ const searchFilter=(arr)=>A(arr).filter(x=>!S.search||JSON.stringify(x).toLowerC
 function title(k,t,d,n){return '<div class="section-head"><div><div class="eyebrow">'+E(k)+'</div><h1>'+E(t)+'</h1><p>'+E(d)+'</p></div><div class="count-box"><b>'+F(n)+'</b><small>Einträge</small></div></div>'}
 async function load(){
  const rows=await Promise.all(Object.entries(files).map(async([k,f])=>{try{const url=k==="gathering"?"./data/gathering-spots.json":"./data/"+S.lang+"/"+f;const r=await fetch(url+"?v="+S.lang,{cache:"no-cache"});if(!r.ok)throw 0;return[k,await r.json()]}catch(_){return[k,k==="metadata"?{}:[]]}}));
- S.data=Object.fromEntries(rows);S.ready=true;buildItemIndex();
+ S.data=Object.fromEntries(rows);try{const er=await fetch("./data/en/weapons.json?v=en",{cache:"no-cache"});S.weaponsEn=er.ok?await er.json():[]}catch(_){S.weaponsEn=[]}S.ready=true;buildItemIndex();
  const m=O(S.data.metadata);$("#dataStatus").textContent=D("weapons").length?"Datenbank online":"Datenquelle nicht erreichbar";
  $("#lastUpdated").textContent=m.generatedAt?"Aktualisiert "+new Date(m.generatedAt).toLocaleString(S.lang==="de"?"de-DE":"en-GB"):"Datenstand unbekannt";
  render();
@@ -64,7 +66,7 @@ function weaponFeatureDetails(w){
 }
 function weaponCard(w){
  const d=O(w.damage),craft=O(w.crafting),tags=weaponFeatureTags(w);
- return '<article class="data-card" data-open="weapon" data-id="'+E(w.id)+'">'+weaponArt(w.kind)+'<div class="card-main"><div class="card-top">'+badge(label(w.kind),"type")+' '+badge("R"+(w.rarity||"?"),"rarity")+'</div><h3>'+E(name(w))+'</h3><div class="stat-line"><span>Angriff <b>'+F(d.display||d.raw)+'</b></span><span>Affinität <b>'+P(w.affinity)+'</b></span></div><div class="card-meta">'+(tags.slice(0,2).map(t=>'<span>'+E(t)+'</span>').join("")||'<span>Keine Zusatzeigenschaften hinterlegt</span>')+'</div><div class="card-bottom"><span>Slots '+(A(w.slots).join(" · ")||"–")+'</span><span>'+(A(craft.craftingMaterials).length||A(craft.upgradeMaterials).length?"Kosten hinterlegt":"Kosten fehlen")+' ↗</span></div></div></article>';
+ return '<article class="data-card" data-open="weapon" data-id="'+E(w.id)+'">'+weaponArt(w.kind,w)+'<div class="card-main"><div class="card-top">'+badge(label(w.kind),"type")+' '+badge("R"+(w.rarity||"?"),"rarity")+'</div><h3>'+E(name(w))+'</h3><div class="stat-line"><span>Angriff <b>'+F(d.display||d.raw)+'</b></span><span>Affinität <b>'+P(w.affinity)+'</b></span></div><div class="card-meta">'+(tags.slice(0,2).map(t=>'<span>'+E(t)+'</span>').join("")||'<span>Keine Zusatzeigenschaften hinterlegt</span>')+'</div><div class="card-bottom"><span>Slots '+(A(w.slots).join(" · ")||"–")+'</span><span>'+(A(craft.craftingMaterials).length||A(craft.upgradeMaterials).length?"Kosten hinterlegt":"Kosten fehlen")+' ↗</span></div></div></article>';
 }
 function weapons(){
  let list=searchFilter(D("weapons")).filter(w=>!S.filter||S.filter==="all"||w.kind===S.filter);
@@ -181,7 +183,7 @@ function detail(kind,id){
  let x=null,h="";
  if(kind==="weapon"){
  x=byId(D("weapons"),id);if(!x)return;const d=O(x.damage),c=O(x.crafting),specials=A(x.specials);
- h='<div class="detail-hero">'+weaponArt(x.kind)+'<div><div class="eyebrow">WAFFE · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Angriff (Rohwert)",F(d.raw)],["Angriff (Anzeige)",F(d.display)],["Affinität",P(x.affinity)],["Verteidigungsbonus",F(x.defenseBonus)],["Elderseal",x.elderseal?label(x.elderseal):"–"],["Slots",A(x.slots).join(" · ")||"–"]])+weaponFeatureDetails(x)+
+ h='<div class="detail-hero">'+weaponArt(x.kind,x)+'<div><div class="eyebrow">WAFFE · '+E(label(x.kind))+'</div><h2>'+E(name(x))+'</h2><p>'+E(x.description||"")+'</p>'+badge("R"+(x.rarity||"?"),"rarity")+'</div></div>'+statGrid([["Angriff (Rohwert)",F(d.raw)],["Angriff (Anzeige)",F(d.display)],["Affinität",P(x.affinity)],["Verteidigungsbonus",F(x.defenseBonus)],["Elderseal",x.elderseal?label(x.elderseal):"–"],["Slots",A(x.slots).join(" · ")||"–"]])+weaponFeatureDetails(x)+
  (x.sharpness?'<h3>Schärfe</h3>'+sharpness(x.sharpness):"")+(A(x.skills).length?'<h3>Waffen-Skills</h3>'+skillChips(x.skills):"")+
  '<h3>Waffenbaum</h3><div class="tree-row">'+(O(c.previous).name?"Vorher: "+E(c.previous.name):"Startwaffe")+' → '+(A(c.branches).map(name).map(E).join(" · ")||"Keine weiteren Abzweigungen")+'</div>'+
  '<h3>Herstellung & Upgrade</h3><div class="two-col"><div><b>Schmieden · '+Z(c.craftingZennyCost)+'</b>'+costs(c.craftingMaterials)+'</div><div><b>Upgrade · '+Z(c.upgradeZennyCost)+'</b>'+costs(c.upgradeMaterials)+'</div></div>'+rawExtras(x,["name","description","id","gameId","kind","rarity","damage","affinity","defenseBonus","elderseal","slots","skills","sharpness","handicraft","crafting","element","status","specials","coatings","phial","shell","shellLevel","ammo","melody","echoBubble","echoWave","specialAmmo","kinsectLevel"]);
