@@ -119,3 +119,29 @@
 .armor-path-set-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;color:#969093;font-size:9px}
 @media(max-width:850px){.armor-path-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.progress-overview-strip{flex-wrap:wrap}.progress-overview-strip>div{min-width:115px}.progress-reset-btn{width:100%}.progress-toolbar{align-items:stretch;flex-direction:column}.progress-select{min-width:0;width:100%}.progress-stat-strip{justify-content:space-between}.progress-tabs button{flex:1;padding:11px 8px}.armor-path-set{padding:9px}.armor-path-piece{grid-template-columns:minmax(0,1fr) auto}.armor-piece-open .item-art{width:36px;height:36px;min-width:36px}.armor-path-piece .progress-mark{font-size:8px;padding:6px 7px;max-width:110px}}
+
+
+/* Progression upgrades: full weapon trail and clickable armor rank stages */
+.art-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:.62}
+.catalog-thumb{position:relative;z-index:1}
+.armor-rank-route{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:3px 2px 12px;margin:12px 0 8px;scrollbar-color:#65443f #1b1b1e}
+.armor-rank-route-step{flex:1 0 180px;min-width:180px;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 12px;border:1px solid #3d383a;border-radius:11px;background:linear-gradient(145deg,#202124,#17181b);color:var(--text);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.armor-rank-route-step:hover{border-color:#9d6657;transform:translateY(-1px)}
+.armor-rank-route-step.active{border-color:#d5a35b;background:linear-gradient(145deg,#30251d,#1d1b1b);box-shadow:0 0 0 1px #d5a35b25,0 6px 18px #0003}
+.armor-rank-route-index{width:29px;height:29px;flex:0 0 29px;display:grid;place-items:center;border:1px solid #755044;border-radius:50%;background:#302322;color:#efb49b;font-size:11px;font-weight:900}
+.armor-rank-route-step.active .armor-rank-route-index{border-color:#d5a35b;background:#4a3421;color:#ffe0a6}
+.armor-rank-route-copy{display:grid;gap:4px;min-width:0}
+.armor-rank-route-copy small{font-size:8px;letter-spacing:.13em;color:#d18c7c}
+.armor-rank-route-copy b{font-size:11px;color:#f3efeb}
+.armor-rank-route-copy em{font-style:normal;font-size:9px;color:#9da1a5}
+.armor-rank-route-connector{width:29px;flex:0 0 29px;display:grid;place-items:center;color:#d29a69;font-size:17px;font-weight:800}
+.weapon-detail-path{display:flex;align-items:stretch;gap:8px;overflow-x:auto;padding:3px 2px 10px;scrollbar-color:#65443f #1b1b1e}
+.weapon-detail-step{position:relative;display:grid;align-content:start;gap:6px;flex:1 0 155px;min-width:155px;max-width:230px;padding:12px;border:1px solid #3c393b;border-radius:11px;background:linear-gradient(155deg,#202124,#17181b);box-shadow:0 5px 16px #0003}
+.weapon-detail-step.active{border-color:#d5a35b;background:linear-gradient(155deg,#30261f,#1d1b1b);box-shadow:0 0 0 1px #d5a35b33,0 7px 20px #0004}
+.weapon-step-index{font-size:8px;font-weight:850;letter-spacing:.13em;color:#d28d7e}
+.weapon-detail-step>b{font-size:11px;line-height:1.4;color:#f3efeb;overflow-wrap:anywhere}
+.weapon-detail-step>small{font-size:9px;color:#a8adb1;line-height:1.45}
+.weapon-detail-step>em{font-style:normal;font-size:9px;color:#e3ba82}
+.weapon-branch-extra{padding-top:5px;border-top:1px solid #393438;color:#c38d77!important}
+.weapon-detail-arrow{align-self:center;flex:0 0 15px;color:#d5a35b;font-size:18px;font-weight:900;text-align:center}
+@media(max-width:600px){.armor-rank-route-step{flex-basis:160px;min-width:160px;padding:9px}.armor-rank-route-connector{width:22px;flex-basis:22px}.weapon-detail-step{flex-basis:145px;min-width:145px}}
