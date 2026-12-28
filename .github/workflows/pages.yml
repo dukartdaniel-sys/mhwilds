@@ -59,7 +59,7 @@ jobs:
               if [ "$endpoint" = "monsters" ]; then extra="&includeSmallMonsters=true"; fi
               local url="https://wilds.mhdb.io/$locale/$endpoint?limit=$limit&offset=$offset$extra"
               echo "Fetching $locale/$endpoint offset=$offset"
-              curl -fsSL --retry 3 --retry-delay 2 "$url" -o "$page_file"
+              curl -fsSL --connect-timeout 10 --max-time 45 --retry 2 --retry-delay 2 "$url" -o "$page_file"
               jq -e 'type == "array"' "$page_file" >/dev/null
               count="$(jq 'length' "$page_file")"
               if [ "$count" -eq 0 ]; then break; fi
@@ -102,7 +102,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --retry-delay 2 \
+          curl -fsSL --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 2 \
             -A "Mozilla/5.0 (compatible; WildsHunterHub/1.0)" \
             "https://mhwilds.kiranico.com/de/data/weapons" \
             -o /tmp/kiranico-weapons.html
