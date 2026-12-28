@@ -116,10 +116,14 @@ jobs:
         run: |
           set -euo pipefail
           for section in items monsters armor-series; do
-            curl -fsSL --retry 3 --retry-delay 2 \
-              -A "Mozilla/5.0 (compatible; WildsHunterHub/1.0)" \
-              "https://mhwilds.kiranico.com/de/data/$section" \
-              -o "/tmp/kiranico-$section.html"
+            for locale in de en; do
+              prefix=""
+              if [ "$locale" = "de" ]; then prefix="/de"; fi
+              curl -fsSL --retry 3 --retry-delay 2 \
+                -A "Mozilla/5.0 (compatible; WildsHunterHub/1.0)" \
+                "https://mhwilds.kiranico.com${prefix}/data/$section" \
+                -o "/tmp/kiranico-$section-$locale.html"
+            done
           done
           python3 scripts/attach_catalog_images.py
           echo "Catalog image mapping summary:"
