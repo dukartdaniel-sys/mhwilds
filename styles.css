@@ -36,3 +36,5 @@
 .armor-set-gallery{margin:12px 0}.armor-piece-gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
 .armor-piece-tile{min-width:0;display:grid;gap:5px;text-align:center}.armor-piece-tile .item-art{width:100%;height:90px;min-width:0}.armor-piece-tile>b{font-size:10px}.armor-piece-tile>small{font-size:9px;color:#9da1a5;overflow-wrap:anywhere}
 @media(max-width:600px){.farm-focus{align-items:flex-start;flex-direction:column}.farm-focus button{width:100%}.armor-piece-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.armor-piece-tile .item-art{height:100px}}
+
+.armor-set-cover{max-width:260px;margin:8px auto 14px}.armor-set-cover .item-art{width:100%;height:150px;border-radius:12px}
