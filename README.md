@@ -14,7 +14,7 @@ A non-commercial Monster Hunter Wilds fan database and loadout planner, publishe
 ## Data and image sources
 
 - Main game data: [MHDB Wilds API](https://docs.wilds.mhdb.io/), downloaded daily and on each deployment.
-- Weapon thumbnails: the image URLs are read directly from the embedded weapon-list data on [Kiranico's Monster Hunter Wilds database](https://mhwilds.kiranico.com/de/data/weapons). The build matches the real image URLs to the MHDB weapon records by weapon name and weapon class. It does not construct image filenames from names.
+- Individual weapon thumbnails: the image URLs are read directly from the embedded weapon-list data on [Kiranico's Monster Hunter Wilds database](https://mhwilds.kiranico.com/de/data/weapons). The build matches the real image URLs to the MHDB weapon records by weapon name and weapon class. It does not construct image filenames from names.
 - Resource areas: regional gathering-area references are compiled from the linked gathering guides; they are not exact GPS/game-map coordinates.
 
 The image-matching step reports how many weapons received a real thumbnail. If the Kiranico page changes or too few images can be matched, the build fails rather than silently publishing guessed image paths. Weapons without an available upstream image keep the original class illustration.

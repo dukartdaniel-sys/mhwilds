@@ -97,7 +97,7 @@ jobs:
               '{locale:$locale, version:$version, generatedAt:$generatedAt, source:$source}' > "data/$locale/metadata.json"
           done
 
-      - name: Match official weapon thumbnails from Kiranico
+      - name: Match individual Kiranico weapon thumbnails
         shell: bash
         run: |
           set -euo pipefail
@@ -106,11 +106,16 @@ jobs:
             "https://mhwilds.kiranico.com/de/data/weapons" \
             -o /tmp/kiranico-weapons.html
           python3 scripts/attach_weapon_images.py /tmp/kiranico-weapons.html
+          sample_url="$(jq -r '[.[] | select(.imageUrl != null)][0].imageUrl' data/de/weapons.json)"
+          test -n "$sample_url"
+          curl -fsSL --retry 2 --max-time 30 "$sample_url" -o /dev/null
+          echo "Sample weapon image is reachable: $sample_url"
 
       - name: Assemble Pages website
         run: |
           mkdir -p _site
           cp index.html app.js styles.css README.md LICENSE _site/
+          sed -i "s|./styles.css|./styles.css?v=${GITHUB_SHA}|; s|./app.js|./app.js?v=${GITHUB_SHA}|" _site/index.html
           cp -a assets _site/assets
           cp -a data _site/data
           touch _site/.nojekyll
@@ -118,6 +123,7 @@ jobs:
           test -s _site/data/de/weapons.json
           test -s _site/data/en/weapons.json
           echo "German weapons: $(jq 'length' _site/data/de/weapons.json)"
+          echo "German weapons with individual images: $(jq '[.[] | select(.imageUrl != null)] | length' _site/data/de/weapons.json)"
           echo "German armor: $(jq 'length' _site/data/de/armor.json)"
           echo "German monsters: $(jq 'length' _site/data/de/monsters.json)"
           echo "German items: $(jq 'length' _site/data/de/items.json)"
