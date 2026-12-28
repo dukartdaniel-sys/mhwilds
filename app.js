@@ -11,7 +11,8 @@ const files={weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",
 const types=["great-sword","long-sword","sword-and-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
 const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
-const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';\nconst weaponArt=kind=>'<div class="item-art art-weapon"><svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
+const art=(cls,txt)=>'<div class="item-art art-'+E(cls||"default")+'"><span>'+E(txt||"◈")+'</span></div>';
+const weaponArt=kind=>'<div class="item-art art-weapon"><svg viewBox="0 0 64 64" role="img" aria-label="'+E(label(kind))+'"><use href="./assets/weapon-classes.svg#'+E(kind)+'"></use></svg></div>';
 const itemName=c=>name(O(c).item||c);
 const costs=list=>A(list).map(c=>'<div class="cost-row"><span class="cost-name">'+E(itemName(c))+'</span><b>× '+F(c.quantity)+'</b></div>').join("")||'<p class="muted">Keine Materialkosten hinterlegt.</p>';
 const statGrid=list=>'<div class="detail-stats">'+list.map(x=>'<div><small>'+E(x[0])+'</small><b>'+E(x[1])+'</b></div>').join("")+'</div>';
@@ -67,7 +68,7 @@ function monsters(){
 function buildItemIndex(){
  const ix={};function entry(id){const k=String(id);if(!ix[k])ix[k]={sources:[],crafts:[]};return ix[k]}function addSource(id,src){if(id!=null)entry(id).sources.push(src)}function addCraft(id,src){if(id!=null)entry(id).crafts.push(src)}
  D("monsters").forEach(m=>A(m.rewards).forEach(r=>A(r.conditions).forEach(c=>addSource(O(r.item).id,{type:"monster",name:name(m),condition:c,loc:A(m.locations).map(name).join(", ")}))));
- D("missions").forEach(m=>A(O(m.rewards).items).forEach(r=>addSource(O(r.item).id,{type:"quest",name:name(m),condition:{kind:"quest-reward",chance:r.chance,quantity:r.amount,rank:""},loc:name(O(m.objective).location)}))));
+ D("missions").forEach(m=>A(O(m.rewards).items).forEach(r=>addSource(O(r.item).id,{type:"quest",name:name(m),condition:{kind:"quest-reward",chance:r.chance,quantity:r.amount,rank:""},loc:name(O(m.objective).location)})));
  D("weapons").forEach(w=>{const c=O(w.crafting);A(c.craftingMaterials).concat(A(c.upgradeMaterials)).forEach(m=>addCraft(O(m.item).id,{type:"weapon",name:name(w)}))});
  D("armor").forEach(a=>A(O(a.crafting).materials).forEach(m=>addCraft(O(m.item).id,{type:"armor",name:name(a)})));
  D("charms").forEach(ch=>A(ch.ranks).forEach(r=>A(O(r.crafting).materials).forEach(m=>addCraft(O(m.item).id,{type:"charm",name:name(r)}))));S.itemIndex=ix;
