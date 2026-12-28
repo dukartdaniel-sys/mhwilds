@@ -175,14 +175,14 @@ def armor_set_key(value):
 
 
 def attach_armor(source):
-    by_name = defaultdict(list)
+    by_name = {locale: defaultdict(list) for locale in ("en", "de")}
     for record in source.values():
         if not record.get("images"):
             continue
         for locale in ("en", "de"):
             display_name = record.get("nameLocales", {}).get(locale, "")
             if display_name:
-                by_name[armor_set_key(display_name)].append(record)
+                by_name[locale][armor_set_key(display_name)].append(record)
     counts = {}
     for locale in ("en", "de"):
         path = Path(f"data/{locale}/armor.json")
@@ -194,7 +194,7 @@ def attach_armor(source):
             armor.pop("imageSourceUrl", None)
             armor.pop("imageLicense", None)
             set_name = armor.get("armorSet", {}).get("name", "")
-            candidates = by_name.get(armor_set_key(set_name), [])
+            candidates = by_name[locale].get(armor_set_key(set_name), [])
             candidates = candidates if len(candidates) == 1 else []
             image = ""
             if candidates:
@@ -229,14 +229,14 @@ def attach_armor(source):
 
 
 def attach_armor_sets(source):
-    by_name = defaultdict(list)
+    by_name = {locale: defaultdict(list) for locale in ("en", "de")}
     for record in source.values():
         if not record.get("images"):
             continue
         for locale in ("en", "de"):
             set_name = record.get("nameLocales", {}).get(locale, "")
             if set_name:
-                by_name[armor_set_key(set_name)].append(record)
+                by_name[locale][armor_set_key(set_name)].append(record)
     counts = {}
     for locale in ("en", "de"):
         path = Path(f"data/{locale}/armor-sets.json")
@@ -246,7 +246,7 @@ def attach_armor_sets(source):
         fallback = 0
         for armor_set in rows:
             armor_set.pop("pieceImageUrls", None)
-            candidates = by_name.get(armor_set_key(armor_set.get("name", "")), [])
+            candidates = by_name[locale].get(armor_set_key(armor_set.get("name", "")), [])
             candidates = candidates if len(candidates) == 1 else []
             if candidates:
                 images = candidates[0].get("images", [])
@@ -272,6 +272,12 @@ def attach_armor_sets(source):
                     if piece.get("imageIsSlotIcon"):
                         armor_set["imageIsSlotIcon"] = True
                     fallback += 1
+            if not armor_set.get("imageUrl"):
+                armor_set["imageUrl"] = wiki_file_url(SLOT_ICON_FILES["chest"])
+                armor_set["imageSourceUrl"] = "https://monsterhunterwiki.org/wiki/MHWilds/Armor"
+                armor_set["imageLicense"] = "CC-BY-SA-4.0"
+                armor_set["imageIsSlotIcon"] = True
+                fallback += 1
         path.write_text(
             json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + "\n",
             encoding="utf-8",
