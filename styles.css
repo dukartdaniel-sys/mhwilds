@@ -13,3 +13,26 @@
 .catalog-symbol-thumb{width:100%;height:100%;object-fit:contain;display:block}
 .item-art:has(.catalog-thumb){overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(211,106,92,.13),transparent 72%)}
 .simple-symbol:has(.catalog-symbol-thumb){padding:4px;overflow:hidden}
+
+
+/* Linked crafting-cost to gathering map */
+.cost-row.cost-link{width:100%;text-align:left;color:inherit;background:rgba(255,255,255,.025);border:1px solid transparent;border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font:inherit;transition:border-color .18s,background .18s}
+.cost-row.cost-link:hover,.cost-row.cost-link:focus-visible{border-color:#b65d50;background:rgba(182,93,80,.12);outline:none}
+.cost-row.cost-link .cost-name{display:grid;gap:3px}
+.cost-row.cost-link small{font-size:10px;color:#d18b7e;font-weight:500}
+.farm-focus{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 15px;margin:12px 0;border:1px solid #9a5147;background:linear-gradient(110deg,#3b211f,#211d1e);border-radius:12px}
+.farm-focus>div{display:grid;gap:3px}.farm-focus small{font-size:9px;letter-spacing:.13em;color:#e3a18f}.farm-focus b{font-size:17px}.farm-focus span{font-size:11px;color:#c5b7b2}
+.farm-focus button{border:1px solid #65413d;background:#2c2424;color:#f0d7d1;border-radius:8px;padding:8px 10px;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
+.gather-region-map{height:104px;position:relative;overflow:hidden;border:1px solid #393238;border-radius:10px;background:radial-gradient(ellipse at 70% 35%,#7d494025,transparent 42%),linear-gradient(135deg,#242226,#181a1d);margin:8px 0 12px;padding:10px}
+.map-grid-lines{position:absolute;inset:0;opacity:.25;background-image:linear-gradient(30deg,transparent 48%,#75665c 49%,transparent 50%),linear-gradient(150deg,transparent 48%,#75665c 49%,transparent 50%);background-size:35px 35px}
+.map-region-label{position:relative;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#b6a5a0}
+.map-points{position:absolute;inset:18px 16px 18px 40%;display:flex;align-items:center;justify-content:space-around;gap:9px}
+.map-point{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#322c2b;border:1px solid #8e665c;color:#f1b18e;font-size:13px;box-shadow:0 3px 12px #0007}
+.map-point.map-bone{color:#d9c6a4;border-color:#8b7b62}.map-point.map-bug{color:#c6d88c;border-color:#718348}
+.gather-region-map>small{position:absolute;bottom:7px;left:10px;font-size:8px;color:#898184}
+.gather-area-chip{border:1px solid #484047;background:#29262a;color:#eee;border-radius:7px;padding:6px 8px;display:flex;align-items:center;gap:6px;font:inherit;cursor:default}
+.gather-area-chip b{color:#e5a18f;font-size:11px}.gather-area-chip span{font-size:9px;color:#c5bdc0}
+.gather-areas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.armor-set-gallery{margin:12px 0}.armor-piece-gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.armor-piece-tile{min-width:0;display:grid;gap:5px;text-align:center}.armor-piece-tile .item-art{width:100%;height:90px;min-width:0}.armor-piece-tile>b{font-size:10px}.armor-piece-tile>small{font-size:9px;color:#9da1a5;overflow-wrap:anywhere}
+@media(max-width:600px){.farm-focus{align-items:flex-start;flex-direction:column}.farm-focus button{width:100%}.armor-piece-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.armor-piece-tile .item-art{height:100px}}
