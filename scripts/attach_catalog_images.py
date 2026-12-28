@@ -143,17 +143,11 @@ def main():
     items=extract("/tmp/kiranico-items.html","items")
     monsters=extract("/tmp/kiranico-monsters.html","monsters")
     armor=extract("/tmp/kiranico-armor-series.html","armor-series")
-    decorations=extract("/tmp/kiranico-decorations.html","decorations")
-    charms=extract("/tmp/kiranico-charms.html","charms")
-    skills=extract("/tmp/kiranico-skills.html","skills")
     report={
       "source":"Kiranico Monster Hunter Wilds catalog pages",
       "items":attach_simple("items",None,items),
       "monsters":attach_simple("monsters",None,monsters),
-      "armor":attach_armor(armor),
-      "decorations":attach_simple("decorations",None,decorations),
-      "charms":attach_simple("charms",None,charms),
-      "skills":attach_simple("skills",None,skills)
+      "armor":attach_armor(armor)
     }
     Path("data/catalog-images-metadata.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     for section,locales in report.items():
