@@ -1,0 +1,243 @@
+{
+  "source": "Curated from published Monster Hunter Wilds gathering guides; counts are grouped by area and are not exact node coordinates.",
+  "sources": [
+    {
+      "name": "GamerBraves – Best Gathering Locations",
+      "url": "https://www.gamerbraves.com/guide-best-gathering-locations-by-materials-in-monster-hunter-wilds/"
+    },
+    {
+      "name": "Monster Hunter HQ – Ore locations",
+      "url": "https://monsterhunterhq.com/monster-hunter-wilds/all-ore-types-and-where-to-get-them-in-monster-hunter-wilds/"
+    },
+    {
+      "name": "PowerPyx – Mining Outcrops",
+      "url": "https://www.powerpyx.com/monster-hunter-wilds-all-ore-mining-outcrop-locations/"
+    },
+    {
+      "name": "PowerPyx – Bonepiles",
+      "url": "https://www.powerpyx.com/monster-hunter-wilds-all-bones-locations-bonepiles/"
+    }
+  ],
+  "regions": [
+    {
+      "id": "windward-plains",
+      "name": {
+        "de": "Windwärts-Ebene",
+        "en": "Windward Plains"
+      },
+      "spots": [
+        {
+          "kind": "ore",
+          "areas": [
+            "Gebiet 4 – Mineralhöhle (3)",
+            "Gebiet 17 (5)",
+            "Oberes Gebiet 3 (4; Anflug von Gebiet 5)",
+            "Gebiete 7 und 9 (4 zusammen)"
+          ],
+          "materials": {
+            "de": [
+              "Eisenerz",
+              "Machalit-Erz",
+              "Drachenit-Erz"
+            ],
+            "en": [
+              "Iron Ore",
+              "Machalite Ore",
+              "Dragonite Ore"
+            ]
+          }
+        },
+        {
+          "kind": "bone",
+          "areas": [
+            "Gebiet 5 (4 Knochenhaufen)"
+          ],
+          "materials": {
+            "de": [
+              "Robuster Knochen",
+              "Qualitätsknochen"
+            ],
+            "en": [
+              "Sturdy Bone",
+              "Quality Bone"
+            ]
+          }
+        },
+        {
+          "kind": "bug",
+          "areas": [
+            "Gebiet 1 – mehrere Donnerkäfer"
+          ],
+          "materials": {
+            "de": [
+              "Donnerkäfer"
+            ],
+            "en": [
+              "Thunderbug"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "oilwell-basin",
+      "name": {
+        "de": "Ölquellbecken",
+        "en": "Oilwell Basin"
+      },
+      "spots": [
+        {
+          "kind": "ore",
+          "areas": [
+            "Gebiete 4, 5 und 6 (8 zusammen)",
+            "Gebiet 13 (4)",
+            "Gebiet 16 (6)",
+            "Gebiet 17 (2)"
+          ],
+          "materials": {
+            "de": [
+              "Eisenerz",
+              "Machalit-Erz",
+              "Karbalit-Erz"
+            ],
+            "en": [
+              "Iron Ore",
+              "Machalite Ore",
+              "Carbalite Ore"
+            ]
+          }
+        },
+        {
+          "kind": "bone",
+          "areas": [
+            "Gebiet 3 (2 Knochenhaufen)",
+            "Gebiet 5 (2 Knochenhaufen)"
+          ],
+          "materials": {
+            "de": [
+              "Robuster Knochen",
+              "Qualitätsknochen"
+            ],
+            "en": [
+              "Sturdy Bone",
+              "Quality Bone"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scarlet-forest",
+      "name": {
+        "de": "Scharlachwald",
+        "en": "Scarlet Forest"
+      },
+      "spots": [
+        {
+          "kind": "ore",
+          "areas": [
+            "Gebiet 13 (3)",
+            "Gebiet 8 – nahe Unterirdisches-See-Camp (5)"
+          ],
+          "materials": {
+            "de": [
+              "Eisenerz",
+              "Machalit-Erz",
+              "Karbalit-Erz"
+            ],
+            "en": [
+              "Iron Ore",
+              "Machalite Ore",
+              "Carbalite Ore"
+            ]
+          }
+        },
+        {
+          "kind": "bone",
+          "areas": [
+            "Gebiet 6 (3 Knochenhaufen)"
+          ],
+          "materials": {
+            "de": [
+              "Robuster Knochen",
+              "Qualitätsknochen"
+            ],
+            "en": [
+              "Sturdy Bone",
+              "Quality Bone"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "iceshard-cliffs",
+      "name": {
+        "de": "Eissplitterklippen",
+        "en": "Iceshard Cliffs"
+      },
+      "spots": [
+        {
+          "kind": "ore",
+          "areas": [
+            "Gebiet 8 (3)",
+            "Gebiet 16 (2)"
+          ],
+          "materials": {
+            "de": [
+              "Eisenerz",
+              "Machalit-Erz",
+              "Eisium"
+            ],
+            "en": [
+              "Iron Ore",
+              "Machalite Ore",
+              "Icium"
+            ]
+          }
+        },
+        {
+          "kind": "bone",
+          "areas": [
+            "Gebiet 14 (2 Knochenhaufen)"
+          ],
+          "materials": {
+            "de": [
+              "Robuster Knochen",
+              "Qualitätsknochen",
+              "Gefrorener Eis-Knochen"
+            ],
+            "en": [
+              "Sturdy Bone",
+              "Quality Bone",
+              "Frozen Icebone"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ruins-of-wyveria",
+      "name": {
+        "de": "Wyvern-Wende",
+        "en": "Ruins of Wyveria"
+      },
+      "spots": [
+        {
+          "kind": "ore",
+          "areas": [
+            "Gebiet 5 – direkt vor dem Hauptlager"
+          ],
+          "materials": {
+            "de": [
+              "Erzvorkommen"
+            ],
+            "en": [
+              "Mining Outcrop"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

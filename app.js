@@ -7,7 +7,7 @@ const F=v=>N(v)===null?"–":new Intl.NumberFormat().format(N(v));
 const P=v=>N(v)===null?"–":F(v)+"%", Z=v=>N(v)===null?"–":F(v)+" z";
 const L={ "great-sword":"Großschwert","long-sword":"Langschwert","sword-shield":"Schwert & Schild","dual-blades":"Doppelklingen","hammer":"Hammer","hunting-horn":"Jagdhorn","lance":"Lanze","gunlance":"Gewehrlanze","switch-axe":"Morph-Axt","charge-blade":"Energieklinge","insect-glaive":"Insektenglefe","light-bowgun":"Leichtes Bogengewehr","heavy-bowgun":"Schweres Bogengewehr","bow":"Bogen","head":"Kopf","chest":"Brust","arms":"Arme","waist":"Taille","legs":"Beine","low":"Niedriger Rang","high":"Hoher Rang","master":"Meisterrang","large":"Großes Monster","small":"Kleines Monster","target-reward":"Quest-Belohnung","carve":"Schnitzen","carve-severed":"Abgetrenntes Teil schnitzen","broken-part":"Teilbruch","wound-destroyed":"Wunde zerstört","tempered-wound-destroyed":"Temperierte Wunde zerstört","endemic-capture":"Lebensform gefangen","slinger-gather":"Schleuder-Sammelobjekt","carve-rotten":"Verrottetes Schnitzmaterial","carve-crystallized":"Kristallisiertes Schnitzmaterial","broken-fragment":"Bruchstück","hunt":"Jagd","kill":"Erlegen","capture":"Fangen","collect":"Sammeln","transport":"Transport","arena":"Arena","boss-rush":"Boss-Rush","repel":"Vertreiben","main":"Hauptmission","side":"Nebenaktivität","extra":"Zusatzaktivität","optional":"Optionale Quest","assignment":"Auftrag","weapon":"Waffe","armor":"Rüstung","fire":"Feuer","water":"Wasser","ice":"Eis","thunder":"Donner","dragon":"Drache","normal":"Normal","pierce":"Durchschlag","spread":"Streuung","slicing":"Schnitt","sticky":"Kleben","cluster":"Streubombe","wyvern":"Wyvern","wyvernblast":"Wyvernblast","close-range":"Nahkampf","power":"Kraft","exhaust":"Ausdauer","recover":"Heilung","demon":"Kraft","armor":"Rüstung","tranq":"Betäubung","poison":"Gift","sleep":"Schlaf","paralysis":"Lähmung","blastblight":"Explosion","stun":"Betäubung","slash":"Schnitt","blunt":"Wucht","pierce":"Fernkampf"};
 const label=v=>S.lang==="en"?String(v||"Unknown").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()):(L[String(v||"")]||String(v||"Nicht hinterlegt").replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
-const files={weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",armorSets:"armor-sets.json",skills:"skills.json",decorations:"decorations.json",items:"items.json",locations:"locations.json",missions:"missions.json",charms:"charms.json",motionValues:"motion-values.json",ailments:"ailments.json",partNames:"part-names.json",metadata:"metadata.json"};
+const files={gathering:"gathering-spots.json",weapons:"weapons.json",monsters:"monsters.json",armor:"armor.json",armorSets:"armor-sets.json",skills:"skills.json",decorations:"decorations.json",items:"items.json",locations:"locations.json",missions:"missions.json",charms:"charms.json",motionValues:"motion-values.json",ailments:"ailments.json",partNames:"part-names.json",metadata:"metadata.json"};
 const types=["great-sword","long-sword","sword-shield","dual-blades","hammer","hunting-horn","lance","gunlance","switch-axe","charge-blade","insect-glaive","light-bowgun","heavy-bowgun","bow"], slots=["head","chest","arms","waist","legs"];
 const S={lang:"de",route:"home",search:"",filter:"",armorRank:"all",itemIndex:{},data:{},ready:false,build:{weapon:"",head:"",chest:"",arms:"",waist:"",legs:"",charm:"",decorations:{}},saved:[]};
 const D=k=>A(S.data[k]), byId=(a,id)=>A(a).find(x=>String(x.id)===String(id)), name=x=>x&&(x.name||x.title)||"Nicht hinterlegt", badge=(t,c)=>'<span class="badge '+(c||"")+'">'+E(t)+'</span>';
@@ -21,7 +21,7 @@ const kindIcon=k=>({ore:"⛏",scale:"◈",hide:"▰",bone:"⌁",gem:"◆",potion
 const searchFilter=(arr)=>A(arr).filter(x=>!S.search||JSON.stringify(x).toLowerCase().includes(S.search.toLowerCase()));
 function title(k,t,d,n){return '<div class="section-head"><div><div class="eyebrow">'+E(k)+'</div><h1>'+E(t)+'</h1><p>'+E(d)+'</p></div><div class="count-box"><b>'+F(n)+'</b><small>Einträge</small></div></div>'}
 async function load(){
- const rows=await Promise.all(Object.entries(files).map(async([k,f])=>{try{const r=await fetch("./data/"+S.lang+"/"+f+"?v="+S.lang,{cache:"no-cache"});if(!r.ok)throw 0;return[k,await r.json()]}catch(_){return[k,k==="metadata"?{}:[]]}}));
+ const rows=await Promise.all(Object.entries(files).map(async([k,f])=>{try{const url=k==="gathering"?"./data/gathering-spots.json":"./data/"+S.lang+"/"+f;const r=await fetch(url+"?v="+S.lang,{cache:"no-cache"});if(!r.ok)throw 0;return[k,await r.json()]}catch(_){return[k,k==="metadata"?{}:[]]}}));
  S.data=Object.fromEntries(rows);S.ready=true;buildItemIndex();
  const m=O(S.data.metadata);$("#dataStatus").textContent=D("weapons").length?"Datenbank online":"Datenquelle nicht erreichbar";
  $("#lastUpdated").textContent=m.generatedAt?"Aktualisiert "+new Date(m.generatedAt).toLocaleString(S.lang==="de"?"de-DE":"en-GB"):"Datenstand unbekannt";
@@ -126,6 +126,21 @@ function missions(){
  return title("AUFTRÄGE","Quests & Missionen","Haupt-, Neben- und optionale Aufträge mit Zielen, Fundgebieten, Voraussetzungen und Belohnungen.",D("missions").length)+
  '<div class="simple-list">'+list.map(m=>'<article class="simple-row" data-open="mission" data-id="'+E(m.id)+'"><div class="simple-symbol">⚑</div><div class="simple-main"><b>'+E(name(m))+'</b><p>'+E(m.description||"")+'</p><small>'+E(label(m.kind))+' · '+(O(m.chapter).major?"Kapitel "+m.chapter.major+"."+m.chapter.minor:"")+' · '+E(label(O(m.objective).kind))+'</small></div><span class="arrow">↗</span></article>').join("")+'</div>';
 }
+
+function gathering(){
+ const data=S.data.gathering||{}, regions=A(data.regions), q=S.gatherQuery||"", kind=S.gatherKind||"all", region=S.gatherRegion||"all";
+ const filtered=regions.filter(r=>(region==="all"||r.id===region)&&(!q||JSON.stringify(r).toLowerCase().includes(q.toLowerCase()))).map(r=>({...r,spots:A(r.spots).filter(s=>kind==="all"||s.kind===kind).filter(s=>!q||JSON.stringify(s).toLowerCase().includes(q.toLowerCase()))})).filter(r=>r.spots.length);
+ const total=regions.reduce((n,r)=>n+A(r.spots).length,0);
+ const kindName=k=>S.lang==="de"?({ore:"Erzvorkommen",bone:"Knochenhaufen",bug:"Insekten"}[k]||k):({ore:"Mining outcrops",bone:"Bonepiles",bug:"Insects"}[k]||k);
+ const glyph=k=>({ore:"⛏",bone:"⌁",bug:"✧"}[k]||"⌖");
+ const opts=regions.map(r=>'<option value="'+E(r.id)+'" '+(region===r.id?"selected":"")+'>'+E(O(r.name)[S.lang]||r.id)+'</option>').join("");
+ return title(S.lang==="de"?"FARM-ROUTEN":"GATHERING ROUTES",S.lang==="de"?"Sammelkarte & Ressourcen":"Gathering map & resources",S.lang==="de"?"Erzadern, Knochenhaufen und bekannte Sammelgebiete nach Region und Gebiet.":"Mining outcrops, bonepiles and known gathering areas by region and zone.",total)+
+ '<div class="gather-toolbar"><input id="gatherSearch" type="search" placeholder="'+(S.lang==="de"?"Material oder Gebiet suchen …":"Search material or area …")+'" value="'+E(q)+'"><select id="gatherRegion"><option value="all">'+(S.lang==="de"?"Alle Gebiete":"All regions")+'</option>'+opts+'</select><select id="gatherKind"><option value="all">'+(S.lang==="de"?"Alle Sammelarten":"All gathering types")+'</option><option value="ore" '+(kind==="ore"?"selected":"")+'>'+kindName("ore")+'</option><option value="bone" '+(kind==="bone"?"selected":"")+'>'+kindName("bone")+'</option><option value="bug" '+(kind==="bug"?"selected":"")+'>'+kindName("bug")+'</option></select></div>'+
+ '<div class="gather-note"><b>Hinweis zur Genauigkeit</b><span>'+(S.lang==="de"?"Die Zonenangaben stammen aus veröffentlichten Farm-Guides. Exakte Spielwelt-Koordinaten der einzelnen Sammelpunkte sind in der verwendeten Datenquelle nicht enthalten. Deshalb zeigt diese Karte bestätigte Gebietsbereiche statt erfundener Pins.":"Zone references are compiled from published gathering guides. Exact in-game coordinates are not present in the data source, so this shows verified area groups rather than invented pins.")+'</span></div>'+
+ '<div class="gather-grid">'+filtered.map(r=>'<section class="gather-region"><div class="gather-region-head"><div><div class="eyebrow">REGION</div><h2>'+E(O(r.name)[S.lang]||r.id)+'</h2></div><span class="gather-region-count">'+r.spots.reduce((n,s)=>n+A(s.areas).length,0)+' '+(S.lang==="de"?"Bereiche":"areas")+'</span></div>'+r.spots.map(s=>'<article class="gather-spot"><div class="gather-spot-icon">'+glyph(s.kind)+'</div><div class="gather-spot-body"><div class="gather-spot-title"><b>'+E(kindName(s.kind))+'</b></div><div class="gather-areas">'+A(s.areas).map(a=>'<span>'+E(a)+'</span>').join("")+'</div><small>'+(S.lang==="de"?"Typische Materialien":"Typical materials")+': '+E(A(O(s.materials)[S.lang]).join(" · "))+'</small></div></article>').join("")+'</section>').join("")+'</div>'+
+ '<div class="gather-sources"><b>'+(S.lang==="de"?"Quellen & weiterführende Karten":"Sources & detailed maps")+'</b>'+A(data.sources).map(s=>'<a href="'+E(s.url)+'" target="_blank" rel="noreferrer">'+E(s.name)+' ↗</a>').join("")+'</div>';
+}
+
 function locations(){
  const list=searchFilter(D("locations"));
  return title("WELTKARTE","Gebiete & Camps","Alle bekannten Gebiete, Zonen und Camps mit Fundorten und Sicherheitsstufen.",D("locations").length)+
@@ -157,7 +172,7 @@ function build(){
 }
 function render(){
  if(!S.ready)return;
- const pages={home,weapons,armor,build,monsters,items,skills,decorations,charms,missions,locations};
+ const pages={home,weapons,armor,build,monsters,items,skills,decorations,charms,missions,locations,gathering};
  $("#app").innerHTML=(pages[S.route]||home)();
  $("#searchStrip").classList.toggle("hidden",S.route==="build");
  $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.route===S.route));
@@ -226,6 +241,7 @@ function bind(){
  $("#globalSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){S.search="";e.target.value="";render()}});
  document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){e.preventDefault();$("#globalSearch").focus()}});
  $("#languageToggle").addEventListener("click",async()=>{S.lang=S.lang==="de"?"en":"de";$("#languageToggle").textContent=S.lang.toUpperCase();await load()});
+ $("#app").addEventListener("input",e=>{if(e.target.id==="gatherSearch"){S.gatherQuery=e.target.value;const pos=e.target.selectionStart;render();const n=$("#gatherSearch");if(n){n.focus();n.setSelectionRange(pos,pos)}}});
  $("#app").addEventListener("change",e=>{
   const t=e.target;
   if(["weaponType","armorType","monsterKind"].includes(t.id)){S.filter=t.value;render()} if(t.id==="armorRank"){S.armorRank=t.value;render()}
