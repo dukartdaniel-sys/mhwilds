@@ -23,10 +23,24 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Extract website source archive
+      - name: Restore original website assets
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          unzip -q wilds-hunter-hub.zip -d website-source
-          cp -a website-source/wilds-hunter-hub/. .
+          mkdir -p /tmp/base-site
+          curl -fsSL --retry 3 https://api.github.com/repos/dukartdaniel-sys/mhwilds/git/blobs/3355a5b67c20411274a7e0c8ad1086bb068073bc \
+            -H 'Accept: application/vnd.github+json' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            | jq -r .content | base64 -d > /tmp/hunter-hub-base.zip
+          unzip -q /tmp/hunter-hub-base.zip -d /tmp/base-site
+          cp -a /tmp/base-site/wilds-hunter-hub/. .
+
+      - name: Install redesigned Hunter Hub v2 source
+        run: |
+          cat .github/build/part-*.txt > /tmp/hunter-hub-overrides.b64
+          base64 -d /tmp/hunter-hub-overrides.b64 > /tmp/hunter-hub-overrides.tar.xz
+          tar -tJf /tmp/hunter-hub-overrides.tar.xz
+          tar -xJf /tmp/hunter-hub-overrides.tar.xz -C .
 
       - name: Validate website source
         run: |
