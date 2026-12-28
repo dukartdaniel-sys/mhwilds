@@ -145,3 +145,68 @@
 .weapon-branch-extra{padding-top:5px;border-top:1px solid #393438;color:#c38d77!important}
 .weapon-detail-arrow{align-self:center;flex:0 0 15px;color:#d5a35b;font-size:18px;font-weight:900;text-align:center}
 @media(max-width:600px){.armor-rank-route-step{flex-basis:160px;min-width:160px;padding:9px}.armor-rank-route-connector{width:22px;flex-basis:22px}.weapon-detail-step{flex-basis:145px;min-width:145px}}
+
+
+/* Wide, compact progression boards: swipe sideways instead of scrolling down */
+.weapon-path-scroll{overflow-x:auto;overflow-y:hidden;max-width:100%;padding:7px 3px 16px;scrollbar-width:thin;scrollbar-color:#a36c55 #242326;overscroll-behavior-x:contain}
+.weapon-path-grid{display:flex;align-items:flex-start;gap:18px;width:max-content;min-width:100%}
+.weapon-path-column{width:max-content;min-width:max-content;flex:0 0 auto;display:flex;flex-direction:column;gap:9px}
+.weapon-path-column-head{position:sticky;left:0;z-index:2;width:100%;min-width:220px}
+.weapon-path-nodes{display:flex;align-items:stretch;gap:9px;width:max-content}
+.weapon-path-node{width:218px;min-width:218px;flex:0 0 218px;padding:9px;display:flex;flex-direction:column;min-height:0}
+.weapon-node-top{min-height:50px;gap:8px}
+.weapon-node-top .item-art{width:46px;height:46px;min-width:46px;flex:0 0 46px}
+.weapon-node-title{gap:3px}
+.weapon-node-title b{font-size:10px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.weapon-node-title small{font-size:8px}
+.weapon-node-title span{font-size:8px}
+.weapon-node-relation{grid-template-columns:40px minmax(0,1fr);align-items:center;gap:5px;margin-top:5px;padding:5px 6px}
+.weapon-node-relation small{font-size:7px}
+.weapon-node-relation span{font-size:8px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.weapon-node-foot{font-size:8px;margin:6px 0}
+.weapon-node-actions{margin-top:auto;flex-wrap:wrap}
+.weapon-node-actions .progress-mark,.weapon-node-actions .path-detail-btn{padding:6px 7px;font-size:8px}
+.armor-rank-board{display:flex;align-items:flex-start;gap:14px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:5px 3px 16px;scrollbar-width:thin;scrollbar-color:#a36c55 #242326;overscroll-behavior-x:contain}
+.armor-rank-stage{flex:0 0 min(78vw,760px);width:min(78vw,760px);min-width:min(78vw,760px);margin:3px 0 8px;padding:11px;border:1px solid #393438;border-radius:13px;background:linear-gradient(155deg,#1d1d20,#17181b)}
+.armor-rank-head{position:sticky;left:0;margin:0 0 12px;padding:10px 12px}
+.armor-rank-head h2{font-size:16px}
+.armor-rank-head p{font-size:9px}
+.armor-rarity-stage{margin:10px 0 15px}
+.rarity-stage-head{margin-bottom:7px;padding:6px 8px}
+.armor-path-grid{display:flex;align-items:stretch;gap:9px;width:max-content;max-width:none;overflow:visible;padding:0 0 4px}
+.armor-path-set{width:540px;min-width:540px;flex:0 0 540px;padding:9px}
+.armor-path-set-head{min-height:52px;gap:9px}
+.armor-path-set-head>.item-art{width:48px;height:48px;min-width:48px;flex:0 0 48px}
+.armor-path-set-head h3{font-size:11px;margin:3px 0}
+.armor-path-set-head small{font-size:8px}
+.armor-path-pieces{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.armor-path-piece{min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:6px;padding:7px 5px}
+.armor-piece-open{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.armor-piece-open .item-art{width:42px;height:42px;min-width:42px;flex:0 0 42px}
+.armor-piece-open>span{width:100%;display:grid;gap:2px;text-align:center}
+.armor-piece-open b{font-size:8px}
+.armor-piece-open small{font-size:8px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.armor-piece-open em{display:none}
+.armor-path-piece .progress-mark{width:100%;max-width:none;padding:5px 3px;font-size:7px;gap:4px}
+.armor-path-piece .progress-mark-dot{width:5px;height:5px;flex:0 0 5px}
+.armor-path-set-foot{font-size:8px;margin-top:7px}
+.armor-path-set-foot .path-detail-btn{font-size:8px;padding:6px 7px}
+@media(max-width:850px){
+ .armor-rank-stage{flex-basis:88vw;width:88vw;min-width:88vw}
+ .armor-path-set{width:500px;min-width:500px;flex-basis:500px}
+}
+@media(max-width:600px){
+ .progress-overview-strip{flex-wrap:wrap}
+ .progress-overview-strip>div{min-width:115px}
+ .progress-reset-btn{width:100%}
+ .progress-toolbar{align-items:stretch;flex-direction:column}
+ .progress-select{min-width:0;width:100%}
+ .progress-stat-strip{justify-content:space-between}
+ .progress-tabs button{flex:1;padding:11px 8px}
+ .weapon-path-node{width:190px;min-width:190px;flex-basis:190px}
+ .armor-rank-stage{flex-basis:92vw;width:92vw;min-width:92vw;padding:8px}
+ .armor-path-set{width:470px;min-width:470px;flex-basis:470px}
+ .armor-path-piece{padding:5px 3px}
+ .armor-piece-open .item-art{width:36px;height:36px;min-width:36px;flex-basis:36px}
+ .armor-path-piece .progress-mark{font-size:7px;padding:5px 2px}
+}
