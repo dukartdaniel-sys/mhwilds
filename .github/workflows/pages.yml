@@ -1,10 +1,10 @@
-name: Deploy Hunter Hub to GitHub Pages
+name: Build and Deploy Wilds Hunter Hub
 
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/pages.yml'
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,20 +22,112 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Recover the uploaded ZIP from repository history
-        env:
-          GH_TOKEN: ${{ github.token }}
+
+      - name: Validate website source
+        run: |
+          test -f index.html
+          test -f app.js
+          test -f styles.css
+          test -d assets/weapons
+
+      - name: Download complete game database for German and English
+        shell: bash
+        run: |
+          set -euo pipefail
+          api_version="$(curl -fsSL --retry 3 https://wilds.mhdb.io/version)"
+          echo "$api_version" | jq -e '.version' >/dev/null
+          api_timestamp="$(echo "$api_version" | jq -r '.version')"
+          limit=100
+
+          fetch_list() {
+            local locale="$1"
+            local endpoint="$2"
+            local filename="$3"
+            local output="data/$locale/$filename"
+            local page_file
+            local merged_file
+            local offset=0
+            local count=0
+            mkdir -p "data/$locale"
+            page_file="$(mktemp)"
+            merged_file="$(mktemp)"
+            printf '[]\n' > "$output"
+
+            while [ "$offset" -lt 50000 ]; do
+              local extra=""
+              if [ "$endpoint" = "monsters" ]; then
+                extra="&includeSmallMonsters=true"
+              fi
+              local url="https://wilds.mhdb.io/$locale/$endpoint?limit=$limit&offset=$offset$extra"
+              echo "Fetching $locale/$endpoint offset=$offset"
+              curl -fsSL --retry 3 --retry-delay 2 "$url" -o "$page_file"
+              jq -e 'type == "array"' "$page_file" >/dev/null
+              count="$(jq 'length' "$page_file")"
+              if [ "$count" -eq 0 ]; then
+                break
+              fi
+              jq -s '.[0] + .[1]' "$output" "$page_file" > "$merged_file"
+              mv "$merged_file" "$output"
+              offset=$((offset + count))
+              if [ "$count" -lt "$limit" ]; then
+                break
+              fi
+              sleep 0.15
+            done
+
+            if [ "$offset" -ge 50000 ]; then
+              echo "Safety stop reached while downloading $locale/$endpoint" >&2
+              exit 1
+            fi
+            jq -e 'type == "array"' "$output" >/dev/null
+            echo "Saved $locale/$filename: $(jq 'length' "$output") records"
+            rm -f "$page_file" "$merged_file"
+          }
+
+          for locale in de en; do
+            fetch_list "$locale" "weapons" "weapons.json"
+            fetch_list "$locale" "monsters" "monsters.json"
+            fetch_list "$locale" "armor" "armor.json"
+            fetch_list "$locale" "armor/sets" "armor-sets.json"
+            fetch_list "$locale" "skills" "skills.json"
+            fetch_list "$locale" "decorations" "decorations.json"
+            fetch_list "$locale" "items" "items.json"
+            fetch_list "$locale" "locations" "locations.json"
+            fetch_list "$locale" "missions" "missions.json"
+            fetch_list "$locale" "charms" "charms.json"
+            fetch_list "$locale" "motion-values" "motion-values.json"
+            fetch_list "$locale" "ailments" "ailments.json"
+
+            jq -n \
+              --arg locale "$locale" \
+              --arg version "$api_timestamp" \
+              --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              --arg source "https://wilds.mhdb.io/$locale" \
+              '{locale:$locale, version:$version, generatedAt:$generatedAt, source:$source}' \
+              > "data/$locale/metadata.json"
+          done
+
+      - name: Assemble Pages website
         run: |
           mkdir -p _site
-          curl -fsSL https://api.github.com/repos/dukartdaniel-sys/mhwilds/git/blobs/3355a5b67c20411274a7e0c8ad1086bb068073bc -H 'Accept: application/vnd.github+json' -H "Authorization: Bearer $GH_TOKEN" | jq -r .content | base64 -d > /tmp/hunter-hub.zip
-          unzip -q /tmp/hunter-hub.zip -d extracted
-          cp -a extracted/wilds-hunter-hub/. _site/
+          cp index.html app.js styles.css README.md LICENSE _site/
+          cp -a assets _site/assets
+          cp -a data _site/data
+          touch _site/.nojekyll
+          test -s _site/index.html
+          test -s _site/data/de/weapons.json
+          test -s _site/data/en/weapons.json
+          echo "German weapons: $(jq 'length' _site/data/de/weapons.json)"
+          echo "English weapons: $(jq 'length' _site/data/en/weapons.json)"
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
   deploy:
     environment:
       name: github-pages
@@ -46,5 +138,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-# Trigger a fresh deployment after switching Pages to GitHub Actions.
