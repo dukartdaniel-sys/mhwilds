@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p _site
-          curl -fsSL https://api.github.com/repos/dukartdaniel-sys/mhwilds/git/blobs/3355a5b67c20411274a7e0c8ad1086bb068073bc -H 'Accept: application/vnd.github+json' | jq -r .content | base64 -d > /tmp/hunter-hub.zip
+          curl -fsSL https://api.github.com/repos/dukartdaniel-sys/mhwilds/git/blobs/3355a5b67c20411274a7e0c8ad1086bb068073bc -H 'Accept: application/vnd.github+json' -H "Authorization: Bearer $GH_TOKEN" | jq -r .content | base64 -d > /tmp/hunter-hub.zip
           unzip -q /tmp/hunter-hub.zip -d extracted
           cp -a extracted/wilds-hunter-hub/. _site/
       - name: Configure Pages
